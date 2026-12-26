@@ -60,11 +60,12 @@ button, .key, .well, .top, .panel h2, .times { -webkit-user-select: none; user-s
 /* 本体の上の帯（銘板とスピーカーの網） */
 .top { display: flex; align-items: center; gap: 12px; }
 .plate {
-  flex: none; display: flex; align-items: center; padding: 4px 14px; border-radius: 6px;
+  flex: none; display: flex; align-items: center; gap: 9px; padding: 4px 13px 4px 6px; border-radius: 9px;
   background: linear-gradient(#f6f7f9, #c9cfd8); color: #1a2233;
   font-weight: 800; letter-spacing: .12em; font-size: 14px; min-height: 44px;
   box-shadow: inset 0 1px 0 #fff, 0 2px 4px #0005;
 }
+.plate img { flex: none; border-radius: 7px; box-shadow: 0 1px 2px #0006; }
 .grille {
   flex: 1; height: 26px; border-radius: 13px;
   background: radial-gradient(circle, #0a1c40 0 1.6px, transparent 1.9px) 0 0 / 8px 8px, #17397a;
@@ -236,6 +237,8 @@ ol#list li.cur .line { box-shadow: inset 0 0 0 2px var(--accent); color: #8a4708
 .deck-head { display: flex; align-items: center; justify-content: space-between; }
 .closebtn { min-height: 44px; padding: 0 16px; border-radius: 999px; background: #1d2433; color: #f2f4f8; font-weight: 800; font-size: 14px; }
 @media (max-width: 799px) {
+  .top { justify-content: space-between; }
+  .grille { display: none; }
   .deck {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
     border-radius: 20px 20px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom));
@@ -259,7 +262,7 @@ ol#list li.cur .line { box-shadow: inset 0 0 0 2px var(--accent); color: #8a4708
 <body>
 <main>
   <div class="top">
-    <span class="plate">OVERTURE</span>
+    <span class="plate"><img src="icon.png" alt="" width="32" height="32">OVERTURE</span>
     <span class="grille" aria-hidden="true"></span>
     <time class="clock" id="clock"><span class="d" id="clockD"></span><span class="h" id="clockH"></span></time>
   </div>
