@@ -101,22 +101,29 @@ button, .key, .well, .top, .panel h2, .times { -webkit-user-select: none; user-s
   background: #1d2433; color: #f2f4f8; font-size: 13px; font-weight: 800; letter-spacing: .18em;
   box-shadow: 0 1px 0 #fff8, inset 0 0 0 1px #0006;
 }
-.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.key {
-  position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px;
-  min-height: 60px; padding: 13px 6px 7px; border-radius: 10px; text-decoration: none; text-align: center;
+/* カセットデッキ式：黒い溝にボタンが並ぶ。押すと深く沈んでランプがつき、開いたものは沈んだまま残る。
+   .key＝押せる範囲（動かさない）、.cap＝見えているボタン（沈む）。押せる範囲まで一緒に沈めると、上の端を押した時に指から外れて開かなくなる */
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 8px 8px 7px; border-radius: 12px; background: linear-gradient(#0d1119, #2b3242); box-shadow: inset 0 3px 9px #000, 0 1px 0 #fff; }
+.key { display: flex; padding: 0 0 10px; border-radius: 8px; text-decoration: none; text-align: center; }
+.cap {
+  flex: 1; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px;
+  min-height: 74px; padding: 20px 6px 8px; border-radius: 5px 5px 8px 8px;
   background: linear-gradient(#fbfcfd, #d7dce3); color: #25324a;
-  box-shadow: 0 4px 0 var(--key-edge), 0 6px 10px #0004;
-  transition: transform .05s, box-shadow .05s;
+  box-shadow: inset 0 1px 0 #fff, 0 9px 0 #8b95a5, 0 10px 0 #4d5667, 0 14px 8px #000a;
+  transition: transform .34s cubic-bezier(.25, 2.4, .5, 1), box-shadow .2s;
 }
-.key::before { content: ""; position: absolute; left: 10px; right: 10px; top: 6px; height: 4px; border-radius: 2px; background: var(--stripe, #2d5bb5); }
-.key:active { transform: translateY(4px); box-shadow: 0 0 0 var(--key-edge), 0 1px 2px #0004; }
+.cap::before { content: ""; position: absolute; left: 10px; right: 30px; top: 9px; height: 4px; border-radius: 2px; background: var(--stripe, #2d5bb5); }
+.cap::after { content: ""; position: absolute; right: 10px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: #5b3a22; box-shadow: inset 0 1px 2px #000a, 0 0 0 1.5px #8b95a5; }
+.editing .cap { box-shadow: inset 0 0 0 2px var(--stripe), 0 9px 0 #8b95a5, 0 10px 0 #4d5667; }
+.editing .cap::before { right: 10px; }
+.editing .cap::after { display: none; }
+.key.down .cap, .key.on .cap { transform: translateY(8px); background: linear-gradient(#dfe3e9, #c8ced8); box-shadow: inset 0 3px 6px #0004, 0 1px 0 #6d7787, 0 2px 3px #000a; transition: transform .06s ease-out, box-shadow .06s; }
+.key.down .cap::after, .key.on .cap::after { background: radial-gradient(circle at 40% 35%, #fff3d8, #ff9a2e 55%, #e06c00); box-shadow: 0 0 0 1.5px #8a4708, 0 0 12px 4px #ff9a2ecc; }
 .key b { font-size: 15px; line-height: 1.25; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
-.key small { font-size: 12px; color: #4f5a73; line-height: 1.2; }
+.key small { font-size: 12px; color: #46526b; line-height: 1.2; }
 .group + .group { margin-top: 12px; }
 button.tape { min-height: 36px; letter-spacing: .06em; }
 button.key { width: 100%; }
-.editing .key { box-shadow: 0 0 0 2px var(--stripe), 0 4px 0 2px var(--key-edge); }
 .hint { font-size: 13px; color: var(--panel-sub); margin: 0; }
 
 /* デッキ：ヴィジュアライザーの窓・曲名・つまみ・操作ボタン・曲の棚 */
@@ -258,7 +265,7 @@ ol#list li.cur .line { box-shadow: inset 0 0 0 2px var(--accent); color: #8a4708
   .scrim { position: fixed; inset: 0; z-index: 3; background: #000a; opacity: 0; pointer-events: none; transition: opacity .22s; }
   body.sheet .scrim { opacity: 1; pointer-events: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .deck, .scrim { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .deck, .scrim, .cap, .key.down .cap, .key.on .cap { transition: none; } }
 /* 開いた時：左にランチャー、右にデッキ。帯は出さない */
 @media (min-width: 800px) {
   main { padding-bottom: max(20px, var(--sb)); }
@@ -484,8 +491,14 @@ function buildLauncher() {
         // サイトは別の画面で開く＝OVERTURE と曲をそのまま残すため。アプリは実機で確かめた開き方のまま
         if (it.kind === "site") { k.target = "_blank"; k.rel = "noopener"; }
       }
-      k.appendChild(el("b", null, it.name));
-      if (b) k.appendChild(el("small", null, b));
+      var cap = el("span", { "class": "cap" });
+      cap.appendChild(el("b", null, it.name));
+      if (b) cap.appendChild(el("small", null, b));
+      k.appendChild(cap);
+      if (!editing) {
+        k.lampId = it.url + "\n" + it.name;
+        k.addEventListener("click", function () { lastOpen = k.lampId; release(); });
+      }
       keys.appendChild(k);
     });
     box.appendChild(keys);
@@ -494,7 +507,24 @@ function buildLauncher() {
   $("noKeys").hidden = n > 0;
   $("editHint").hidden = !editing;
   $("ioRow").hidden = !(editing || !n);
+  lamps();
 }
+
+// デッキ式の動き：押した瞬間に、前に開いたボタンが跳ね上がる。開くと沈んだまま残り、開かずに指を外すと元に戻る。
+// 最後に開いたものは、画面が残っている間だけ覚える（保存しない＝アプリを終わらせるとランプは消える）。
+// iPhone では CSS の :active が効かないことがあるので、押した印（down）は自分で付ける。リンクの開き方には手を加えない。
+var lastOpen = null, held = null, heldAt = 0, holdTimer = 0;
+function lamps() { document.querySelectorAll("#groups .key").forEach(function (k) { k.classList.toggle("on", !held && !!k.lampId && k.lampId === lastOpen); }); }
+function release() { clearTimeout(holdTimer); if (held) held.classList.remove("down"); held = null; lamps(); }
+$("groups").addEventListener("pointerdown", function (e) {
+  var k = e.target.closest(".key");
+  if (!k || e.button) return;
+  release(); held = k; heldAt = performance.now(); k.classList.add("down"); lamps();
+});
+// 短く押しても沈んだのが見えるように、少し置いてから戻す（click が後から届く分の間も兼ねる）
+window.addEventListener("pointerup", function () { if (held) { clearTimeout(holdTimer); holdTimer = setTimeout(release, Math.max(60, 130 - (performance.now() - heldAt))); } });
+window.addEventListener("pointercancel", function () { if (held) release(); });   // 画面を送り始めた時は、すぐ戻す
+document.addEventListener("visibilitychange", release);
 
 function itemDlg(gi, ii) {
   var g = launch.groups[gi], it = g ? g.items[ii] : null;
