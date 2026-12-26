@@ -31,6 +31,8 @@
   --on-body-sub: #b4c3e2;
   --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   --bar-h: 68px;
+  /* iPhone が時計・電池などを出す場所の幅。ここにはボタンを置かない */
+  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
 }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -46,7 +48,7 @@ body {
 main {
   max-width: 1180px;
   margin: 0 auto;
-  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(var(--bar-h) + 28px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(14px, var(--st)) max(16px, var(--sr)) calc(var(--bar-h) + 28px + var(--sb)) max(16px, var(--sl));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -179,7 +181,7 @@ ol#list li.cur .line { box-shadow: inset 0 0 0 2px var(--accent); color: #8a4708
 
 /* 入力の窓 */
 #dlg {
-  width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain;
+  left: var(--sl); right: var(--sr); margin: auto; width: min(520px, calc(100vw - 24px - var(--sl) - var(--sr))); max-height: calc(100dvh - 32px - var(--st) - var(--sb)); overflow-y: auto; overscroll-behavior: contain;
   padding: 0; border: 1px solid #9aa4b4; border-radius: 18px; color: var(--panel-ink); background: linear-gradient(#eef1f5, #d6dbe3); box-shadow: 0 24px 60px #000a;
 }
 #dlg::backdrop { background: #000a; }
@@ -208,7 +210,7 @@ ol#list li.cur .line { box-shadow: inset 0 0 0 2px var(--accent); color: #8a4708
 
 /* 短い知らせ */
 #toast {
-  position: fixed; left: 50%; bottom: calc(var(--bar-h) + 24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6; width: max-content; max-width: calc(100vw - 24px);
+  position: fixed; left: 50%; bottom: calc(var(--bar-h) + 24px + var(--sb)); transform: translateX(-50%); z-index: 6; width: max-content; max-width: calc(100vw - 24px);
   display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; background: #11182a; color: #f2f4f8; font-size: 14px; font-weight: 700; box-shadow: 0 8px 24px #000a, inset 0 0 0 1px #ffffff2e;
 }
 #toast .undo { flex: none; min-height: 40px; padding: 0 12px; border-radius: 8px; color: #ffb45e; font-weight: 800; font-size: 14px; box-shadow: inset 0 0 0 1px #ffb45e80; }
@@ -218,7 +220,7 @@ ol#list li.cur .line { box-shadow: inset 0 0 0 2px var(--accent); color: #8a4708
 /* 閉じた時：下の再生の帯と、せり上がるデッキ */
 .bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 3;
-  padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: 8px max(12px, var(--sr)) calc(8px + var(--sb)) max(12px, var(--sl));
   background: repeating-linear-gradient(90deg, #ffffff22 0 1px, transparent 1px 2px), linear-gradient(#eef1f5, #c3cad4);
   border-top: 1px solid #9aa4b4; box-shadow: 0 -8px 24px #0008; color: var(--panel-ink);
   display: flex; align-items: center; gap: 10px;
@@ -239,9 +241,16 @@ ol#list li.cur .line { box-shadow: inset 0 0 0 2px var(--accent); color: #8a4708
 @media (max-width: 799px) {
   .top { justify-content: space-between; }
   .grille { display: none; }
+  .top { gap: 8px; }
+  .plate { gap: 7px; padding: 4px 10px 4px 6px; font-size: 13px; letter-spacing: .06em; }
+  .clock { gap: 7px; padding: 6px 10px; }
+  .clock .d { font-size: 13px; }
+  .clock .h { font-size: 20px; letter-spacing: 0; }
+  .clock .h small { font-size: 15px; }
+  .deck-head { flex-direction: row-reverse; justify-content: flex-end; gap: 14px; }
   .deck {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
-    border-radius: 20px 20px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0; padding: 14px max(14px, var(--sr)) calc(16px + var(--sb)) max(14px, var(--sl));
     transform: translateY(105%); transition: transform .22s ease; visibility: hidden;
   }
   body.sheet .deck { transform: none; visibility: visible; }
@@ -252,7 +261,7 @@ ol#list li.cur .line { box-shadow: inset 0 0 0 2px var(--accent); color: #8a4708
 @media (prefers-reduced-motion: reduce) { .deck, .scrim { transition: none; } }
 /* 開いた時：左にランチャー、右にデッキ。帯は出さない */
 @media (min-width: 800px) {
-  main { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  main { padding-bottom: max(20px, var(--sb)); }
   .unit { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; gap: 18px; }
   .bar, .closebtn, .scrim { display: none; }
   .keys { grid-template-columns: repeat(3, 1fr); }
