@@ -190,11 +190,18 @@ button.key { width: 100%; }
 /* 再生ボタン：止まっている時は橙の字だけ。鳴っている間は、沈んだまま光る（カセットデッキの再生ボタンと同じ） */
 .transport .play, .bar .bk.play { color: var(--glow-soft); }
 .playing .transport .play, .playing .bar .bk.play { transform: translateY(3px); color: #1a1206; background: linear-gradient(#ffab4d, #ff9a2e); box-shadow: inset 0 2px 4px #7a3e0080, 0 0 0 1px #5d3205, 0 0 18px #ff9a2e59; }
-.shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shelf-head { display: flex; align-items: center; gap: 8px; }
+.shelf-head h2 { flex: 1; }
 .pick { border: 0; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
 .filein { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 ol#list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 ol#list li { display: flex; align-items: center; gap: 6px; border-top: 1px solid #ffffff1c; }
+/* 棚の一覧（アルバムとプレイリスト）：ランチャーと同じボタンを2列に並べる。いま鳴らしている棚は、沈んでランプがつく */
+ol#list.racks { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+ol#list.racks:not(:empty) { padding-top: 11px; background: var(--groove) 0 0 / 100% 2px no-repeat; }   /* 上の溝＝棚を選ぶボタンとの境目 */
+ol#list.racks li { border: 0; align-items: stretch; }
+.racks .cap { padding: 5px 16px; }
+.racks .key b { max-width: 100%; font-size: 14px; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 ol#list .line { flex: 1; min-height: 48px; padding: 6px 4px; border-radius: 4px; text-align: left; display: flex; align-items: center; gap: 10px; }
 ol#list .line b { flex: 1; font-weight: 500; overflow-wrap: anywhere; }
 ol#list .line span { flex: none; font-size: 14px; color: var(--sub); font-variant-numeric: tabular-nums; }
@@ -355,6 +362,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
       <p id="msg" role="status"></p>
       <div class="shelf-head">
         <h2>LIBRARY</h2>
+        <button type="button" class="act" id="newBtn">＋ アルバム</button>
         <button type="button" class="pick" id="importBtn">曲を入れる</button>
       </div>
       <div class="modes" id="tabs" role="group" aria-label="棚を選ぶ">
@@ -546,7 +554,7 @@ function buildLauncher() {
 // 最後に開いたものは、画面が残っている間だけ覚える（保存しない＝アプリを終わらせるとランプは消える）。
 var lastOpen = null, held = null, heldAt = 0, holdTimer = 0;
 function lamps() {
-  var up = held && held.classList.contains("key");   // ランチャー以外のボタンを押しても、ランプは消さない
+  var up = held && held.closest("#groups");   // ランチャー以外のボタンを押しても、ランプは消さない
   document.querySelectorAll("#groups .key").forEach(function (k) { k.classList.toggle("on", !up && !!k.lampId && k.lampId === lastOpen); });
 }
 function release() { clearTimeout(holdTimer); if (held) held.classList.remove("down"); held = null; lamps(); }
@@ -1124,6 +1132,13 @@ function rowBtn(main, side, cls, fn) {
   b.appendChild(el("b", null, main)); if (side) b.appendChild(el("span", null, side));
   var li = el("li", cls ? { "class": cls } : null); li.appendChild(b); return li;
 }
+// 棚1つ分のボタン（アルバム・プレイリスト）
+function rackBtn(name, c) {
+  var on = curId && ctx.type === c.type && ctx.id === c.id, b = btn("", on ? "key on" : "key", function () { view.open = c; render(); });
+  var cap = el("span", { "class": "cap" }); cap.appendChild(el("b", null, name)); cap.appendChild(el("small", null, tracks(c).length + "曲")); b.appendChild(cap);
+  if (on) b.setAttribute("aria-current", "true");
+  var li = el("li"); li.appendChild(b); return li;
+}
 function renderShelf() {
   document.querySelectorAll("#tabs button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.tab === view.tab); });
   var ol = $("list"), head = $("shelfTop"), o = view.open;
@@ -1131,6 +1146,8 @@ function renderShelf() {
   ol.textContent = ""; head.textContent = "";
   $("empty").textContent = "";
   var c = view.tab === "all" ? { type: "all" } : o;
+  ol.classList.toggle("racks", !c);
+  $("newBtn").hidden = !!c; $("newBtn").textContent = view.tab === "list" ? "＋ プレイリスト" : "＋ アルバム";
   if (c) {
     var t = tracks(c);
     if (o) {
@@ -1149,16 +1166,10 @@ function renderShelf() {
     });
     if (!t.length) $("empty").textContent = c.type === "list" ? "まだ曲がありません。「曲を選ぶ」から足します。" : "まだ曲がありません。「曲を入れる」から足します。";
   } else if (view.tab === "album") {
-    head.appendChild(btn("＋ 新しいアルバム", "act", function () {
-      nameDlg("新しいアルバム", "", function (v) { var a = makeAlbum(v); closeDlg(); view.open = { type: "album", id: a.id }; render(); toast("「" + v + "」を作りました。「曲を足す」から曲を入れます。"); });
-    }));
-    albums.concat(inAlbum("").length ? [{ id: "", name: "アルバムなし" }] : []).forEach(function (a) {
-      ol.appendChild(rowBtn(a.name, inAlbum(a.id).length + "曲", ctx.type === "album" && ctx.id === a.id && curId ? "cur" : "", function () { view.open = { type: "album", id: a.id }; render(); }));
-    });
+    albums.concat(inAlbum("").length ? [{ id: "", name: "アルバムなし" }] : []).forEach(function (a) { ol.appendChild(rackBtn(a.name, { type: "album", id: a.id })); });
     if (!songs.length && !albums.length) $("empty").textContent = "まだ曲がありません。曲は、この端末の中だけに保存します。";
   } else {
-    head.appendChild(btn("＋ 新しいプレイリスト", "act", function () { newList(null); }));
-    lists.forEach(function (l) { ol.appendChild(rowBtn(l.name, tracks({ type: "list", id: l.id }).length + "曲", ctx.type === "list" && ctx.id === l.id && curId ? "cur" : "", function () { view.open = { type: "list", id: l.id }; render(); })); });
+    lists.forEach(function (l) { ol.appendChild(rackBtn(l.name, { type: "list", id: l.id })); });
     if (!lists.length) $("empty").textContent = "プレイリストは、アルバムをまたいで好きな曲を並べる棚です。";
   }
 }
@@ -1206,6 +1217,10 @@ $("fwd10").addEventListener("click", function () { skip(10); });
 $("pos").addEventListener("input", function () { seeking = true; $("tc").textContent = fmt(+$("pos").value); });
 $("pos").addEventListener("change", function () { seeking = false; au.currentTime = +$("pos").value; });
 $("importBtn").addEventListener("click", function () { importDlg(null); });
+$("newBtn").addEventListener("click", function () {
+  if (view.tab === "list") return newList(null);
+  nameDlg("新しいアルバム", "", function (v) { var a = makeAlbum(v); closeDlg(); view.open = { type: "album", id: a.id }; render(); toast("「" + v + "」を作りました。「曲を足す」から曲を入れます。"); });
+});
 
 document.addEventListener("visibilitychange", function () { if (document.hidden) clearTimeout(clockTimer); else tick(); });
 
