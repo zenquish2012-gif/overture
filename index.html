@@ -142,6 +142,14 @@ span.tape::after { content: ""; flex: 1; height: 2px; background: var(--groove);
 .key.down .cap::after, .key.on .cap::after, .modes button[aria-pressed=true]::after { background: radial-gradient(circle at 40% 35%, #fff3d8, var(--glow) 60%); box-shadow: 0 0 0 1px #5d3205, 0 0 10px 3px #ff9a2ea6; }
 .key b { font-size: 15px; line-height: 1.25; font-weight: 600; letter-spacing: -.03em; word-break: keep-all; overflow-wrap: anywhere; }
 .key small { font-size: 12px; color: #b5b5b5; line-height: 1.2; }
+/* アイコン：名前の左に置く。1つでも絵が入っていれば（.icons）、全部のボタンの字を1段小さくしてそろえる */
+.nm { display: flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; }
+.ic { flex: none; width: 20px; height: 20px; border-radius: 26%; box-shadow: 0 0 0 1px #ffffff2e; -webkit-user-drag: none; pointer-events: none; }
+.icons .key b { font-size: 14px; }
+.icons .nm:has(.ic) b { text-align: left; overflow-wrap: break-word; }
+.icons .nm.s13 b { font-size: 13px; }
+.icons .nm.s12 { gap: 3px; }
+.icons .nm.s12 b { font-size: 12px; letter-spacing: -.05em; }
 .group + .group { margin-top: 8px; }
 button.tape { align-self: flex-start; min-height: 44px; padding: 0 12px; margin-bottom: 4px; border-radius: 6px; letter-spacing: .04em; color: var(--ink); text-shadow: none; }
 button.key { width: 100%; }
@@ -248,6 +256,15 @@ ol#list li.cur .line b { font-weight: 600; }
 }
 .field input::placeholder, #dlgBody textarea::placeholder { color: #9a9a9a; opacity: 1; }
 #dlgBody textarea { font: 13px/1.5 var(--mono); resize: vertical; }
+/* アイコンを選ぶ欄：写真ぜんたい（.crop-all）で場所を押し、拡大した枠（.crop-one）で合わせる */
+.icon-row { display: flex; align-items: center; gap: 12px; }
+.icon-now { flex: none; width: 48px; height: 48px; border-radius: 26%; background: #101010; box-shadow: inset 0 0 0 1px #4a4a4a; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #a8a8a8; }
+.icon-now img { width: 100%; height: 100%; display: block; }
+.crop { display: flex; flex-direction: column; gap: 10px; }
+.crop canvas { display: block; border-radius: 6px; background: #000; box-shadow: 0 0 0 1px #4a4a4a; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.crop-all { width: 100%; cursor: pointer; }
+.crop-one { width: 220px; height: 220px; align-self: center; touch-action: none; cursor: grab; }
+.crop input[type=range] { width: 100%; height: 44px; margin: 0; padding: 0; accent-color: #ff9a2e; background: none; border: 0; box-shadow: none; }
 .err { margin: 0; font-size: 14px; font-weight: 600; color: #ff9d92; }
 .err:empty { display: none; }
 .checks { display: flex; flex-direction: column; gap: 4px; }
@@ -481,6 +498,8 @@ function badge(it) {
   if (/^https?:/i.test(it.url) || APPLE.test(it.url)) return "";
   return "確認あり";
 }
+// アイコンの絵（小さな画像を文字にしたもの）。登録と一緒に、この端末の中だけに保存する。決まった形のものだけを通す
+function cleanIcon(s) { return typeof s === "string" && s.length < 40000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(s) ? s : null; }
 function cleanLaunch(o) {
   var out = { groups: [] }, dropped = 0;
   if (!o || !Array.isArray(o.groups)) return null;
@@ -489,7 +508,9 @@ function cleanLaunch(o) {
     (g && Array.isArray(g.items) ? g.items : []).slice(0, 200).forEach(function (x) {
       var url = cleanUrl(x && x.url), name = String(x && x.name || "").trim().slice(0, 60);
       if (!url || !name) { dropped++; return; }
-      items.push({ name: name, url: url, kind: ["site", "app", "shortcut"].indexOf(x.kind) >= 0 ? x.kind : "app" });
+      var one = { name: name, url: url, kind: ["site", "app", "shortcut"].indexOf(x.kind) >= 0 ? x.kind : "app" }, ic = cleanIcon(x.icon);
+      if (ic) one.icon = ic;
+      items.push(one);
     });
     if (items.length) out.groups.push({ name: String(g.name || "分け方なし").trim().slice(0, 60) || "分け方なし", items: items });
   });
@@ -507,12 +528,23 @@ function change(text, fn) {
   fn(); saveLaunch(); closeDlg();
   toast(text, function () { launch = JSON.parse(before); saveLaunch(); });
 }
+// アイコンだけをまとめたファイル（{ icons: [{ name, url, icon }] }）。名前かアドレスが同じボタンに入れる。ほかの登録は変えない
+function putIcons(o) {
+  var list = (o && Array.isArray(o.icons) ? o.icons : []).slice(0, 400).filter(function (x) { return x && cleanIcon(x.icon); }), hits = [];
+  launch.groups.forEach(function (g) { g.items.forEach(function (it) {
+    var m = list.find(function (x) { return x.name === it.name; }) || list.find(function (x) { return x.url === it.url; });
+    if (m) hits.push([it, m.icon]);
+  }); });
+  if (hits.length) change("アイコンを" + hits.length + "個入れました。", function () { hits.forEach(function (h) { h[0].icon = h[1]; }); });
+  return hits.length;
+}
 function keepStorage() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
 
 function buildLauncher() {
   var root = $("groups"), n = 0;
   root.textContent = "";
   document.body.classList.toggle("editing", editing);
+  root.classList.toggle("icons", launch.groups.some(function (g) { return g.items.some(function (it) { return it.icon; }); }));
   $("editBtn").textContent = editing ? "完了" : "編集";
   $("editBtn").setAttribute("aria-pressed", editing);
   launch.groups.forEach(function (g, gi) {
@@ -530,7 +562,10 @@ function buildLauncher() {
         if (it.kind === "site") { k.target = "_blank"; k.rel = "noopener"; }
       }
       var cap = el("span", { "class": "cap" });
-      cap.appendChild(el("b", null, it.name));
+      var nm = el("span", { "class": "nm" });
+      if (it.icon) nm.appendChild(el("img", { "class": "ic", src: it.icon, alt: "", width: "20", height: "20", draggable: "false" }));
+      nm.appendChild(el("b", null, it.name));
+      cap.appendChild(nm);
       if (b) cap.appendChild(el("small", null, b));
       k.appendChild(cap);
       if (!editing) {
@@ -546,7 +581,26 @@ function buildLauncher() {
   $("editHint").hidden = !editing;
   $("ioRow").hidden = !(editing || !n);
   lamps();
+  fitNames();
 }
+// アイコンが入ると、名前に使える幅が狭くなる。1つの言葉が途中で折れる時は字を13px・12pxと小さくし（12px でも入らなければ折る）、
+// 2語で2行になる名前は、絵のすぐ右に寄せる。行が増えて段が高くなると、下のボタンが画面から押し出されるため
+function fitNames() {
+  document.querySelectorAll("#groups .nm").forEach(function (n) {
+    var i = n.querySelector(".ic"), b = n.querySelector("b"), sizes = ["", "s13", "s12"], k = 0;
+    var set = function (c, w) { n.classList.remove("s13", "s12"); if (c) n.classList.add(c); b.style.cssText = w ? "width:min-content;flex:none" : ""; };
+    set("", false);
+    if (!i) return;
+    for (; k < sizes.length; k++) {
+      set(sizes[k], true);
+      if (b.getBoundingClientRect().width <= n.parentNode.clientWidth - 6 - 20 - (sizes[k] === "s12" ? 3 : 5) + .5) break;
+    }
+    if (k === sizes.length) { set("", false); return; }
+    set(sizes[k], false);
+    if (b.offsetHeight > 26 && b.textContent.trim().split(/\s+/).length === 2) set(sizes[k], true);
+  });
+}
+window.addEventListener("resize", fitNames);
 
 // 押した時に沈む動き：iPhone では CSS の :active が効かないことがあるので、押した印（down）を自分で付ける。全部のボタンに効く。
 // 見た目だけのもので、押した時の働き（click）やリンクの開き方には手を加えない。
@@ -568,6 +622,80 @@ window.addEventListener("pointerup", function () { if (held) { clearTimeout(hold
 window.addEventListener("pointercancel", function () { if (held) release(); });   // 画面を送り始めた時は、すぐ戻す
 document.addEventListener("visibilitychange", release);
 
+// アイコンを選ぶ欄。ホーム画面のスクリーンショットを選ぶ → アイコンの所を押す → 枠に合わせる
+function iconField(box, now) {
+  var icon = now || null, img = null, cx = 0, cy = 0, base = 0, side = 0, OUT = 72, VIEW = 220, FR = 140;
+  var w = el("div", { "class": "field" }), line = el("div", { "class": "icon-row" }), pv = el("span", { "class": "icon-now" }), acts = el("div", { "class": "acts" });
+  var fi = el("input", { type: "file", accept: "image/*", id: "iconFile", "class": "filein" }), pick = el("label", { "class": "act", "for": "iconFile", tabindex: "0", role: "button" }, "写真から選ぶ");
+  var off = btn("外す", "act", function () { icon = null; stage.hidden = true; show(); });
+  var stage = el("div", { "class": "crop" }), tip = el("p", { "class": "hint", role: "status" }), all = el("canvas", { "class": "crop-all" }), one = el("canvas", { "class": "crop-one" });
+  var size = el("input", { type: "range", min: "50", max: "200", value: "100", "aria-label": "切り抜く大きさ" }), again = btn("場所を選び直す", "act", function () { step(1); });
+  w.appendChild(el("span", null, "アイコン（なくてもよい）"));
+  acts.append(pick, fi, off); line.append(pv, acts); w.appendChild(line);
+  stage.append(tip, all, one, size, again); stage.hidden = true;
+  box.append(w, stage);
+  function show() {
+    pv.textContent = "";
+    if (icon) pv.appendChild(el("img", { src: icon, alt: "いまのアイコン" })); else pv.textContent = "なし";
+    off.hidden = !icon;
+  }
+  function step(n) {
+    stage.hidden = false;
+    all.hidden = n !== 1; one.hidden = size.hidden = again.hidden = n !== 2;
+    tip.textContent = n === 1 ? "使いたいアイコンの真ん中を押してください。" : "指で動かして、枠に合わせます。大きさは下のつまみで変えます。";
+    if (n === 1) drawAll(); else drawOne();
+  }
+  function drawAll() {
+    var k = Math.min(1, 1600 / img.naturalWidth);
+    all.width = Math.round(img.naturalWidth * k); all.height = Math.round(img.naturalHeight * k);
+    all.getContext("2d").drawImage(img, 0, 0, all.width, all.height);
+  }
+  function drawOne() {
+    var d = Math.min(3, window.devicePixelRatio || 1), c = one.getContext("2d"), k = FR / side, m = (VIEW - FR) / 2;
+    one.width = one.height = VIEW * d;
+    c.scale(d, d);
+    c.drawImage(img, VIEW / 2 - cx * k, VIEW / 2 - cy * k, img.naturalWidth * k, img.naturalHeight * k);
+    c.fillStyle = "#000a"; c.beginPath(); c.rect(0, 0, VIEW, VIEW); c.roundRect(m, m, FR, FR, FR * .26); c.fill("evenodd");
+    c.strokeStyle = "#ff9a2e"; c.lineWidth = 2; c.beginPath(); c.roundRect(m, m, FR, FR, FR * .26); c.stroke();
+    var o = el("canvas"), q = OUT / side, x = o.getContext("2d");
+    o.width = o.height = OUT;
+    x.fillStyle = "#1c1c1c"; x.fillRect(0, 0, OUT, OUT); x.imageSmoothingQuality = "high";
+    x.drawImage(img, OUT / 2 - cx * q, OUT / 2 - cy * q, img.naturalWidth * q, img.naturalHeight * q);
+    icon = cleanIcon(o.toDataURL("image/jpeg", .9)) || icon;
+    show();
+  }
+  fi.addEventListener("change", async function () {
+    var f = fi.files[0]; fi.value = "";
+    if (!f) return;
+    var u = URL.createObjectURL(f), im = new Image();
+    try { im.src = u; await im.decode(); } catch (e) { stage.hidden = false; all.hidden = one.hidden = size.hidden = again.hidden = true; tip.textContent = "この画像は読めませんでした。別の写真を選んでください。"; return; }
+    finally { setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
+    img = im;
+    // アイコンは、画面の幅のおよそ何分の1か（開いた時 60/951・閉じた時 60/466・ふつうの iPhone 60/400）。正方形に近い絵は、それ自体がアイコンとみなす
+    var a = img.naturalWidth / img.naturalHeight, W = img.naturalWidth;
+    base = side = a > .8 && a < 1.25 ? Math.min(W, img.naturalHeight) : a >= 1.25 ? W * 60 / 951 : a > .6 ? W * 60 / 466 : W * 60 / 400;
+    size.value = "100";
+    cx = W / 2; cy = img.naturalHeight / 2;
+    step(side >= Math.min(W, img.naturalHeight) ? 2 : 1);
+  });
+  all.addEventListener("click", function (e) {
+    var b = all.getBoundingClientRect();
+    cx = (e.clientX - b.left) / b.width * img.naturalWidth; cy = (e.clientY - b.top) / b.height * img.naturalHeight;
+    step(2);
+  });
+  var from = null;
+  one.addEventListener("pointerdown", function (e) { from = [e.clientX, e.clientY, cx, cy]; try { one.setPointerCapture(e.pointerId); } catch (x) {} });
+  one.addEventListener("pointermove", function (e) {
+    if (!from) return;
+    cx = Math.max(0, Math.min(img.naturalWidth, from[2] - (e.clientX - from[0]) * side / FR));
+    cy = Math.max(0, Math.min(img.naturalHeight, from[3] - (e.clientY - from[1]) * side / FR));
+    drawOne();
+  });
+  ["pointerup", "pointercancel"].forEach(function (t) { one.addEventListener(t, function () { from = null; }); });
+  size.addEventListener("input", function () { side = base * size.value / 100; drawOne(); });
+  show();
+  return { value: function () { return icon; } };
+}
 function itemDlg(gi, ii) {
   var g = launch.groups[gi], it = g ? g.items[ii] : null;
   openDlg(it ? "ボタンを直す" : "ボタンを足す", function (box) {
@@ -593,6 +721,7 @@ function itemDlg(gi, ii) {
     }
     sync();
     var gsel = chooser(box, "分け方", launch.groups.map(function (x, i) { return [String(i), x.name]; }), gi != null ? String(gi) : launch.groups.length ? String(launch.groups.length - 1) : "+new", "新しい分け方");
+    var pic = iconField(box, it && it.icon);
     box.appendChild(err);
     row(box, btn(it ? "直して保存" : "足す", "act main", function () {
       var nm = name.value.trim(), raw = addr.value.trim(), url;
@@ -602,6 +731,7 @@ function itemDlg(gi, ii) {
       if (gsel.value() === "+new" && !gsel.name()) { err.textContent = "新しい分け方の名前を書いてください。"; gsel.input.focus(); return; }
       change(it ? "「" + nm + "」を直しました。" : "「" + nm + "」を足しました。", function () {
         var next = { name: nm, url: url, kind: kind }, to;
+        if (pic.value()) next.icon = pic.value();
         if (gsel.value() === "+new") {
           to = launch.groups.find(function (x) { return x.name === gsel.name(); });
           if (!to) { to = { name: gsel.name(), items: [] }; launch.groups.push(to); }
@@ -645,11 +775,18 @@ function ioDlg() {
   openDlg("登録の書き出しと読み込み", function (box) {
     var ta = el("textarea", { rows: "7", spellcheck: "false", autocapitalize: "off", "aria-label": "登録の中身" }), err = el("p", { "class": "err", role: "alert" });
     ta.value = launch.groups.length ? JSON.stringify(Object.assign({ app: "OVERTURE", v: 1 }, launch), null, 1) : "";
-    box.appendChild(el("p", { "class": "hint" }, "いまの登録です。コピーして、別の端末の同じ欄に貼ると移せます。曲は入りません。"));
+    box.appendChild(el("p", { "class": "hint" }, "いまの登録です。コピーして、別の端末の同じ欄に貼ると移せます。アイコンも入ります。曲は入りません。"));
     box.appendChild(ta);
     box.appendChild(err);
+    // アイコンだけのファイルなら、その場で入れて終わり（登録は入れ替えない）
+    function onlyIcons() {
+      var o = null; try { o = JSON.parse(ta.value); } catch (e) {}
+      if (!o || !Array.isArray(o.icons) || Array.isArray(o.groups)) return false;
+      if (!putIcons(o)) err.textContent = "同じ名前のボタンがなかったので、アイコンは入れていません。";
+      return true;
+    }
     var fi = el("input", { type: "file", accept: ".json,.txt,application/json,text/plain", id: "ioFile", "class": "filein" });
-    fi.addEventListener("change", async function () { if (fi.files[0]) { ta.value = await fi.files[0].text(); err.textContent = "ファイルを読みました。「この内容に入れ替える」を押してください。"; } });
+    fi.addEventListener("change", async function () { if (fi.files[0]) { ta.value = await fi.files[0].text(); if (onlyIcons()) return; err.textContent = "ファイルを読みました。「この内容に入れ替える」を押してください。"; } });
     var pick = el("label", { "class": "act", "for": "ioFile", tabindex: "0", role: "button" }, "ファイルから読む");
     row(box, btn("コピーする", "act", async function () {
       var done = false;
@@ -657,6 +794,7 @@ function ioDlg() {
       err.textContent = done ? "コピーしました。" : "コピーできませんでした。枠の中を長く押して、「すべてを選択」→「コピー」を選びます。";
     }), pick, fi);
     row(box, btn("この内容に入れ替える", "act main", function () {
+      if (onlyIcons()) return;
       var r = null; try { r = cleanLaunch(JSON.parse(ta.value)); } catch (e) {}
       if (!r || !r.data.groups.length) { err.textContent = "読み取れませんでした。書き出した文字をそのまま貼ってください。"; return; }
       change("登録を入れ替えました。" + (r.dropped ? "使えない " + r.dropped + " 個は外しました。" : ""), function () { launch = r.data; });
@@ -678,6 +816,10 @@ async function loadLaunch() {
     try { var f = await fetch("touroku.json", { cache: "no-store" }); if (f.ok) { var q = cleanLaunch(await f.json()); if (q) { launch = q.data; localStorage.setItem(LKEY, JSON.stringify(launch)); } } } catch (e) {}
   }
   buildLauncher();
+  // 試し用（上と同じく http の間だけ）：アイコンが1つも無ければ、同じ場所に置いたアイコンのファイルを入れる
+  if (location.protocol === "http:" && !$("groups").classList.contains("icons")) {
+    try { var h = await fetch("icons.json", { cache: "no-store" }); if (h.ok) putIcons(await h.json()); } catch (e) {}
+  }
 }
 
 // ---- 曲・アルバム・プレイリスト（この端末の中だけに保存） ----
