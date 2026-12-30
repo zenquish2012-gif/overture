@@ -14,7 +14,7 @@
 /* 配置の考え方＝1台のオーディオ機器。幅800px以上（折りたたみ端末を開いた時）は左にランチャー・右にデッキ。
    それより狭い時（閉じた時）はランチャーだけを出し、下に再生の帯。帯を押すとデッキが下からせり上がる。
    色と質感＝つや消しの黒。光は上から1つだけ。黒の上では影が見えないので、立体は「上の縁の明るい線」で出す。
-   色（橙）は、機械の中で光る所だけ＝ランプ・時計・模様の窓・選局の針・鳴っている間の再生ボタン。 */
+   色（橙）は、機械の中で光る所だけ＝ランプ・時計・曲の表示窓・選局の針・鳴っている間の再生ボタン。 */
 :root {
   color-scheme: dark;
   --body: #111111;
@@ -28,7 +28,7 @@
   --edge: #474747;          /* 横と下の縁 */
   --front: #090909;         /* ボタンの手前の面（厚み） */
   --rim: #3c3c3c;           /* 手前の面の下の縁 */
-  --window: #070707;        /* 表示窓・模様の窓・選局の窓 */
+  --window: #070707;        /* 時計の窓・曲の表示窓・選局の窓 */
   --glow: #ff9a2e;
   --glow-soft: #ffb45e;
   --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
@@ -61,7 +61,7 @@ main {
 button, a { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 /* なぞった時・長く押した時に、文字が選ばれないようにする */
-button, .key, .well, .top, .panel h2, .times { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button, .key, .top, .panel h2, .times { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :focus-visible { outline: 3px solid #ffd08a; outline-offset: 2px; }
 
 /* 押せる物に共通の形：上の縁だけが光り、手前に厚みがある。--h＝厚み */
@@ -147,15 +147,22 @@ button.tape { align-self: flex-start; min-height: 44px; padding: 0 12px; margin-
 button.key { width: 100%; }
 .hint { font-size: 13px; color: var(--sub); margin: 0; }
 
-/* デッキ：ヴィジュアライザーの窓・曲名・選局の目盛り・操作ボタン・曲の棚 */
-.well { flex: none; position: relative; background: var(--window); border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px #000, 0 0 0 2px #333, 0 3px 0 0 #ffffff1f; margin: 2px; }
-#viz { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; cursor: crosshair; }
-.vnote { position: absolute; left: 12px; right: 12px; top: 9px; margin: 0; font-size: 13px; font-weight: 600; color: #d8944a; pointer-events: none; text-shadow: 0 1px 3px #000; }
+/* デッキ：曲の表示窓・選局の目盛り・操作ボタン・曲の棚 */
+.well { flex: none; padding: 11px 16px 13px; background: var(--window); border-radius: 8px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #333, 0 3px 0 0 #ffffff1f; margin: 2px; }
+/* 曲名は2行ぶんの高さをいつも空けておく＝曲が替わっても、下のボタンの位置が動かない */
+.now-top { display: flex; justify-content: space-between; gap: 12px; margin: 0; font: 500 13px/18px var(--mono); color: #d8944a; }
+.now-top span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-top span + span { flex: none; }
+.now-title { display: flex; align-items: center; min-height: 60px; margin: 6px 0; filter: drop-shadow(0 0 7px #ff9a2e55); }
+#title { margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; color: var(--glow-soft); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.now-info { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; margin: 0; }
+.now-info dt { font: 500 12px/24px var(--mono); letter-spacing: .08em; color: #b9803f; }
+.now-info dd { margin: 0; font-size: 16px; line-height: 24px; color: #f3cfa0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-info dd.none { color: #a37a4a; }
 .modes { display: flex; gap: 5px; }
 .modes button { flex: 1; min-height: 44px; border-radius: 6px; font-weight: 600; font-size: 14px; }
 .modes button[aria-pressed=true] { transform: translateY(3px); color: #ffd9ab; background: linear-gradient(#1a1a1a, #212121); box-shadow: inset 0 3px 6px #000, inset 0 0 0 1px #333, 0 1px 0 var(--rim); }
-#title { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
-#sub { margin: 0; font-size: 13px; color: var(--sub); }
+#sub { margin: 0; font-size: 13px; line-height: 24px; color: #d8944a; }
 /* 再生位置：ラジオの選局の目盛り。橙の針がつまみ。見える針は細いが、つまめる幅は44px（目盛りは、針が動ける範囲に合わせて左右22pxずつ内側） */
 .dial { position: relative; height: 58px; border-radius: 6px; overflow: hidden; background: linear-gradient(#0d0d0d, var(--window)); box-shadow: inset 0 0 0 1px #2e2e2e, inset 0 4px 8px #000, 0 1px 0 #ffffff24; }
 /* 目盛りは1本ずつ線で描く（背景のくり返しで描くと、iPhone では端の線が太くなる幅がある） */
@@ -262,10 +269,9 @@ ol#list li.cur .line b { font-weight: 600; }
   display: flex; align-items: center; gap: 8px;
 }
 .bar .open { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 52px; text-align: left; border-radius: 6px; padding: 0 4px; }
-.bar .mini { flex: none; width: 44px; height: 34px; border-radius: 5px; background: var(--window); box-shadow: 0 0 0 1px #3a3a3a; }
 .bar .t { flex: 1; display: flex; flex-direction: column; }
 .bar .t b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar .t small { font-size: 12px; color: var(--sub); }
+.bar .t small { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar .bk { flex: none; width: 64px; height: 48px; border-radius: 6px; font-weight: 600; font-size: 14px; }
 .bar .bk:disabled { opacity: .5; }
 .deck-head { display: flex; align-items: center; justify-content: space-between; }
@@ -330,16 +336,9 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
     <section class="panel deck" id="deck" aria-labelledby="h-deck">
       <div class="deck-head"><h2 id="h-deck">DECK</h2><button type="button" class="closebtn" id="closeBtn">閉じる</button></div>
       <div class="well" id="well">
-        <canvas id="viz" role="img" aria-label="曲に合わせて動く模様。指で触ると形が変わります"></canvas>
-        <p class="vnote" id="vnote"></p>
-      </div>
-      <div class="modes" id="vmodes" role="group" aria-label="模様を選ぶ">
-        <button type="button" data-mode="bars">バー</button>
-        <button type="button" data-mode="ring">リング</button>
-        <button type="button" data-mode="dots">粒</button>
-      </div>
-      <div>
-        <p id="title">曲が入っていません</p>
+        <p class="now-top"><span id="nowFrom"></span><span id="nowAt"></span></p>
+        <div class="now-title"><p id="title">曲が入っていません</p></div>
+        <dl class="now-info" id="nowInfo" hidden><dt>ARTIST</dt><dd id="artist"></dd><dt>ALBUM</dt><dd id="album"></dd></dl>
         <p id="sub">「曲を入れる」から、フォルダか曲を選びます</p>
       </div>
       <div>
@@ -374,8 +373,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
 <div class="mesh" aria-hidden="true"></div>
 <div class="bar" id="bar">
   <button type="button" class="open" id="openBtn" aria-label="デッキを開く">
-    <canvas class="mini" id="mini" aria-hidden="true"></canvas>
-    <span class="t"><b id="barTitle">曲が入っていません</b><small>押すとデッキが開きます</small></span>
+    <span class="t"><b id="barTitle">曲が入っていません</b><small id="barSub">押すとデッキが開きます</small></span>
   </button>
   <button type="button" class="bk play" id="barPlay" disabled>再生</button>
   <button type="button" class="bk" id="barNext" disabled>次</button>
@@ -724,12 +722,167 @@ function tracks(c) {
 }
 function ctxName(c) { return c.type === "album" ? (albumBy(c.id) || { name: "アルバムなし" }).name : c.type === "list" ? (listBy(c.id) || { name: "" }).name : "全曲"; }
 
+// --- 曲のファイルに入っている、曲名・アーティスト名・アルバム名を読む ---
+// 読むだけで、保存の中身は変えない。読めるもの＝MP3・M4A・FLAC・WAV・AIFF。入っていなければ空で返す
+var readTags = (function () {
+  var LIMIT = 24 * 1024 * 1024;   // 大きな絵が入っていても、ここまでしか読まない
+  async function part(b, at, n) { return new Uint8Array(await b.slice(at, at + Math.min(n, LIMIT)).arrayBuffer()); }
+  function code(u, at, n) { var s = ""; for (var i = at; i < at + n && i < u.length; i++) s += String.fromCharCode(u[i]); return s; }
+  function big(u, i) { return (u[i] << 24 | u[i + 1] << 16 | u[i + 2] << 8 | u[i + 3]) >>> 0; }
+  function little(u, i) { return (u[i + 3] << 24 | u[i + 2] << 16 | u[i + 1] << 8 | u[i]) >>> 0; }
+  function seven(u, i) { return u[i] << 21 | u[i + 1] << 14 | u[i + 2] << 7 | u[i + 3]; }
+  function decode(name, u, strict) { try { return new TextDecoder(name, { fatal: !!strict }).decode(u); } catch (e) { return null; } }
+  function tidy(s) { return String(s || "").replace(/\uFEFF/g, "").split("\0").map(function (x) { return x.trim(); }).filter(Boolean).join(" / "); }
+  // 文字の種類が書かれていない古い曲は、日本語（Shift_JIS）のことがある。日本語として自然に読めた時だけ、そちらを使う
+  function guess(u) {
+    var z = u.indexOf(0); if (z >= 0) u = u.subarray(0, z);
+    var s = decode("utf-8", u, true); if (s != null) return s;
+    var j = decode("shift_jis", u, true);
+    if (j && !/[\uE000-\uF8FF]/.test(j) && (/[\u3040-\u30FF\u4E00-\u9FFF]{2}/.test(j) || !/[A-Za-z]/.test(j) && /[\u3040-\u30FF\u4E00-\u9FFF]/.test(j))) return j;
+    return decode("windows-1252", u);
+  }
+  function fill(o, k, v) { v = tidy(v); if (v && !o[k]) o[k] = v; }
+
+  // MP3（ID3v2）。WAV と AIFF の中に入っていることもある
+  function unsync(u) { var o = new Uint8Array(u.length), n = 0; for (var i = 0; i < u.length; i++) { o[n++] = u[i]; if (u[i] === 255 && u[i + 1] === 0) i++; } return o.subarray(0, n); }
+  function id3text(u) {
+    var d = u.subarray(1);
+    if (u[0] === 1) return decode(d[0] === 254 && d[1] === 255 ? "utf-16be" : "utf-16le", d);
+    if (u[0] === 2) return decode("utf-16be", d);
+    return u[0] === 3 ? decode("utf-8", d) : guess(d);
+  }
+  var NAMES = { TIT2: "title", TT2: "title", TPE1: "artist", TP1: "artist", TPE2: "band", TP2: "band", TALB: "album", TAL: "album" };
+  async function id3(b, at, o) {
+    var h = await part(b, at, 10), v = h[3], u = await part(b, at + 10, seven(h, 6)), i = 0;
+    if (v < 2 || v > 4) return;
+    if (h[5] & 128 && v < 4) u = unsync(u);
+    if (h[5] & 64 && v > 2) i = v === 4 ? seven(u, 0) : big(u, 0) + 4;
+    var w = v === 2 ? 3 : 4, head = v === 2 ? 6 : 10;
+    while (i + head < u.length && u[i]) {
+      var id = code(u, i, w), n = v === 2 ? u[i + 3] << 16 | u[i + 4] << 8 | u[i + 5] : big(u, i + 4);
+      if (v === 4 && !((u[i + 4] | u[i + 5] | u[i + 6] | u[i + 7]) & 128)) {
+        // 版4の長さの書き方を間違えて作られた曲がある。次の項目の頭が合うほうを使う
+        var m = seven(u, i + 4), ok = function (x) { var p = i + head + x; return p === u.length || u[p] === 0 || /^[A-Z0-9]{4}$/.test(code(u, p, 4)); };
+        if (ok(m) || !ok(n)) n = m;
+      }
+      if (!/^[A-Z0-9]+$/.test(id) || n <= 0 || i + head + n > u.length) break;
+      var f = v === 2 ? 0 : u[i + 9], d = u.subarray(i + head, i + head + n), locked = v === 4 ? f & 12 : f & 192;
+      if (NAMES[id] && !locked) {
+        if (v === 4 && f & 1) d = d.subarray(4);
+        if (v === 4 && f & 2) d = unsync(d);
+        fill(o, NAMES[id], id3text(d));
+      }
+      i += head + n;
+    }
+  }
+  // MP3 の古い形（ファイルの終わりの128バイト）
+  async function id3old(b, o) {
+    var u = await part(b, Math.max(0, b.size - 128), 128);
+    if (code(u, 0, 3) !== "TAG") return;
+    fill(o, "title", guess(u.subarray(3, 33))); fill(o, "artist", guess(u.subarray(33, 63))); fill(o, "album", guess(u.subarray(63, 93)));
+  }
+
+  // M4A。箱の中に箱が入っている形なので、見出しだけを順に読んで目当ての箱まで進む
+  async function box(b, at, end, name) {
+    for (var k = 0; k < 500 && at + 8 <= end; k++) {
+      var h = await part(b, at, 16), n = big(h, 0), head = 8;
+      if (n === 1) { n = big(h, 8) * 4294967296 + big(h, 12); head = 16; } else if (n === 0) n = end - at;
+      if (n < head) return null;
+      if (code(h, 4, 4) === name) return { at: at + head, end: Math.min(end, at + n) };
+      at += n;
+    }
+    return null;
+  }
+  async function m4a(b, o) {
+    var x = await box(b, 0, b.size, "moov");
+    x = x && await box(b, x.at, x.end, "udta");
+    x = x && await box(b, x.at, x.end, "meta");
+    if (!x) return;
+    if (code(await part(b, x.at, 8), 4, 4) !== "hdlr") x.at += 4;
+    x = await box(b, x.at, x.end, "ilst");
+    var want = [["\u00A9nam", "title"], ["\u00A9ART", "artist"], ["aART", "band"], ["\u00A9alb", "album"]];
+    for (var i = 0; x && i < want.length; i++) {
+      var y = await box(b, x.at, x.end, want[i][0]), d = y && await box(b, y.at, y.end, "data");
+      if (!d) continue;
+      var u = await part(b, d.at, Math.min(d.end - d.at, 65536));
+      fill(o, want[i][1], decode(big(u, 0) === 2 ? "utf-16be" : "utf-8", u.subarray(8)));
+    }
+  }
+
+  // FLAC
+  async function flac(b, at, o) {
+    at += 4;
+    for (var k = 0; k < 200; k++) {
+      var h = await part(b, at, 4), n = h[1] << 16 | h[2] << 8 | h[3];
+      if (h.length < 4) return;
+      if ((h[0] & 127) === 4) {
+        var u = await part(b, at + 4, n), i = 4 + little(u, 0), c = little(u, i), many = {}; i += 4;
+        for (var j = 0; j < c && i + 4 <= u.length; j++) {
+          var len = little(u, i), s = decode("utf-8", u.subarray(i + 4, i + 4 + len)), e = s.indexOf("="), key = s.slice(0, e).toUpperCase(); i += 4 + len;
+          (many[key] = many[key] || []).push(s.slice(e + 1));
+        }
+        [["TITLE", "title"], ["ARTIST", "artist"], ["ALBUMARTIST", "band"], ["ALBUM", "album"]].forEach(function (w) { if (many[w[0]]) fill(o, w[1], many[w[0]].join("\0")); });
+        return;
+      }
+      if (h[0] & 128) return;
+      at += 4 + n;
+    }
+  }
+
+  // WAV（RIFF）と AIFF（FORM）
+  async function chunks(b, num, o) {
+    for (var at = 12, k = 0; k < 200 && at + 8 <= b.size; k++) {
+      var h = await part(b, at, 12), id = code(h, 0, 4), n = num(h, 4);
+      if (id.toLowerCase() === "id3 ") await id3(b, at + 8, o);
+      else if (id === "LIST" && code(h, 8, 4) === "INFO") {
+        var u = await part(b, at + 12, n - 4), i = 0, W = { INAM: "title", IART: "artist", IPRD: "album" };
+        while (i + 8 <= u.length) { var m = little(u, i + 4), w = W[code(u, i, 4)]; if (w) fill(o, w, guess(u.subarray(i + 8, i + 8 + m))); i += 8 + m + (m & 1); }
+      }
+      at += 8 + n + (n & 1);
+    }
+  }
+
+  return async function (b) {
+    var o = {}, h = await part(b, 0, 12), top = code(h, 0, 4);
+    if (top.slice(0, 3) === "ID3") {
+      await id3(b, 0, o);
+      var next = 10 + seven(h, 6);
+      if (code(await part(b, next, 4), 0, 4) === "fLaC") await flac(b, next, o);
+    }
+    else if (code(h, 4, 4) === "ftyp") await m4a(b, o);
+    else if (top === "fLaC") await flac(b, 0, o);
+    else if (top === "RIFF") await chunks(b, little, o);
+    else if (top === "FORM") await chunks(b, big, o);
+    if (!o.title || !o.artist && !o.band || !o.album) await id3old(b, o);
+    return { title: o.title || "", artist: o.artist || o.band || "", album: o.album || "" };
+  };
+})();
+// 読んだ情報は、画面を開いている間だけ覚えておく（端末には保存しない）
+var tagged = new Map();
+function learn(id, blob) {
+  if (tagged.has(id)) return;
+  tagged.set(id, null);   // null＝読んでいる途中
+  readTags(blob).catch(function () { return {}; }).then(function (t) { tagged.set(id, t); if (id === curId) { showNow(); tellPhone(); } });
+}
+// 曲名＝ファイルの中の情報、なければファイル名。アルバム名＝入れてある棚の名前、棚に入っていなければファイルの中の情報
+function infoOf(s) {
+  var t = tagged.get(s.id);
+  return { ready: !!t, title: t && t.title || titleOf(s), artist: t && t.artist || "", album: albumBy(s.album) ? albumName(s) : t && t.album || "" };
+}
+// ロック画面に出す曲名など
+function tellPhone() {
+  var s = songBy(curId); if (!s || !("mediaSession" in navigator)) return;
+  var o = infoOf(s);
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: o.title, artist: o.artist || "OVERTURE", album: o.album || "アルバムなし" }); } catch (e) {}
+}
+
 // --- 曲を鳴らす ---
 async function getUrl(id) {
   if (urls.has(id)) return urls.get(id);
   var blob = mem.get(id);
   if (!blob && db) { try { var r = await run("blobs", "readonly", function (o) { return o.get(id); }); blob = r && r.blob; } catch (e) {} }
   if (!blob) return null;
+  learn(id, blob);
   if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob));
   return urls.get(id);
 }
@@ -753,9 +906,8 @@ function select(id, c, autoplay) {
   var go = function (u) {
     if (my !== loading) return;
     if (!u) { say("この曲のファイルが見つかりませんでした。入れ直してください。"); return; }
-    Viz.song(u);
     au.src = u;
-    if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: titleOf(s), artist: "OVERTURE", album: albumName(s) }); } catch (e) {} }
+    tellPhone();
     if (autoplay) play();
     warm();
   };
@@ -766,7 +918,7 @@ function select(id, c, autoplay) {
 function play() { var p = au.play(); if (p) p.catch(function (e) { if (e && e.name === "AbortError") return; say("再生できませんでした。もう一度「再生」を押してください。"); }); }
 function toggle() { if (!curId) step(1); else if (au.paused) play(); else au.pause(); }
 function step(d) { var s = neighbor(d); if (s) select(s.id, null, true); }
-function stopAll() { loading++; au.pause(); au.removeAttribute("src"); au.load(); curId = null; Viz.song(null); $("pos").value = 0; $("pos").max = 0; $("pos").disabled = true; $("tc").textContent = $("td").textContent = "0:00"; dialMarks(0); }
+function stopAll() { loading++; au.pause(); au.removeAttribute("src"); au.load(); curId = null; $("pos").value = 0; $("pos").max = 0; $("pos").disabled = true; $("tc").textContent = $("td").textContent = "0:00"; dialMarks(0); }
 
 // --- 曲を入れる ---
 // フォルダの名前をアルバムの名前にする。「Disc 1」「CD2」のようなフォルダは、1つ上の名前を使う
@@ -947,12 +1099,25 @@ function shelfDlg(c) {
 
 // --- 画面 ---
 function render() {
-  var none = !songs.length, s = curId && songBy(curId), t = tracks(ctx), at = t.findIndex(function (x) { return x.id === curId; });
+  var none = !songs.length;
   ["play", "next", "prev", "barPlay", "barNext", "back10", "fwd10"].forEach(function (id) { $(id).disabled = none; });
-  var name = s ? titleOf(s) : none ? "曲が入っていません" : "曲を選んでください";
-  $("title").textContent = name; $("barTitle").textContent = name;
-  $("sub").textContent = s ? ctxName(ctx) + (at >= 0 ? "　" + (at + 1) + " / " + t.length + "曲目" : "") : none ? "「曲を入れる」から、フォルダか曲を選びます" : "下の棚から選びます";
+  showNow();
   renderShelf();
+}
+// 表示窓と下の帯に、いまの曲を出す
+function showNow() {
+  var none = !songs.length, s = curId && songBy(curId), t = tracks(ctx), at = t.findIndex(function (x) { return x.id === curId; }), o = s && infoOf(s);
+  var name = s ? o.title : none ? "曲が入っていません" : "曲を選んでください";
+  $("title").textContent = name; $("barTitle").textContent = name;
+  $("nowFrom").textContent = !s ? "" : ctx.type === "album" ? "アルバム" : ctx.type === "list" ? "プレイリスト：" + ctxName(ctx) : "全曲";
+  $("nowAt").textContent = s && at >= 0 ? (at + 1) + " / " + t.length + "曲目" : "";
+  $("nowInfo").hidden = !s; $("sub").hidden = !!s;
+  $("sub").textContent = none ? "「曲を入れる」から、フォルダか曲を選びます" : "下の棚から選びます";
+  ["artist", "album"].forEach(function (k) {
+    var v = s ? o[k] : "";
+    $(k).textContent = v || (s && o.ready ? "情報なし" : ""); $(k).classList.toggle("none", !v);
+  });
+  $("barSub").textContent = s && (o.artist || o.album) || "押すとデッキが開きます";
 }
 function rowBtn(main, side, cls, fn) {
   var b = btn("", "line", fn);
@@ -1017,11 +1182,11 @@ function setPlaying(on) {
   $("barPlay").textContent = on ? "停止" : "再生";
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = on ? "playing" : "paused";
 }
-au.addEventListener("play", function () { setPlaying(true); say(""); Viz.wake(); });
+au.addEventListener("play", function () { setPlaying(true); say(""); });
 au.addEventListener("pause", function () { setPlaying(false); });
 au.addEventListener("ended", function () { step(1); });
 au.addEventListener("error", function () { if (curId && au.getAttribute("src")) say("この曲は再生できませんでした。"); });
-au.addEventListener("loadedmetadata", function () { $("pos").max = au.duration || 0; $("pos").disabled = false; $("td").textContent = fmt(au.duration); dialMarks(au.duration); Viz.wake(); });
+au.addEventListener("loadedmetadata", function () { $("pos").max = au.duration || 0; $("pos").disabled = false; $("td").textContent = fmt(au.duration); dialMarks(au.duration); });
 var seeking = false;   // つまみを動かしている間は、曲の進みで引き戻さない
 au.addEventListener("timeupdate", function () { if (seeking) return; $("pos").value = au.currentTime; $("tc").textContent = fmt(au.currentTime); });
 if ("mediaSession" in navigator) {
@@ -1035,17 +1200,17 @@ $("barNext").addEventListener("click", function () { step(1); });
 $("prev").addEventListener("click", function () { step(-1); });
 // 10秒戻る・進む。終わりまで10秒ない時は終わりの直前へ＝そのまま次の曲へ進む。
 // ロック画面の操作には入れない（入れると、前の曲・次の曲のボタンと置き換わるおそれがあるため）
-function skip(d) { if (!curId || !isFinite(au.duration)) return; au.currentTime = Math.max(0, Math.min(au.duration - .2, au.currentTime + d)); Viz.wake(); }
+function skip(d) { if (!curId || !isFinite(au.duration)) return; au.currentTime = Math.max(0, Math.min(au.duration - .2, au.currentTime + d)); }
 $("back10").addEventListener("click", function () { skip(-10); });
 $("fwd10").addEventListener("click", function () { skip(10); });
 $("pos").addEventListener("input", function () { seeking = true; $("tc").textContent = fmt(+$("pos").value); });
 $("pos").addEventListener("change", function () { seeking = false; au.currentTime = +$("pos").value; });
 $("importBtn").addEventListener("click", function () { importDlg(null); });
 
-document.addEventListener("visibilitychange", function () { if (document.hidden) clearTimeout(clockTimer); else { tick(); Viz.wake(); } });
+document.addEventListener("visibilitychange", function () { if (document.hidden) clearTimeout(clockTimer); else tick(); });
 
 // 閉じた時：帯を押すとデッキがせり上がる
-function sheet(on) { document.body.classList.toggle("sheet", on); Viz.wake(); }
+function sheet(on) { document.body.classList.toggle("sheet", on); }
 $("openBtn").addEventListener("click", function () { sheet(true); });
 $("closeBtn").addEventListener("click", function () { sheet(false); });
 $("scrim").addEventListener("click", function () { sheet(false); });
@@ -1065,230 +1230,6 @@ async function loadMusic() {
   else if (songs.length) select(tracks({ type: "all" })[0].id, { type: "all" }, false);
   render();
 }
-
-// ---- ヴィジュアライザー ----
-// 曲の音は <audio> がそのまま鳴らす。模様のほうは、曲のファイルを別に読み取っておき、
-// 「いま何秒目か」に合わせて音の高さごとの強さを計算して描く。
-// ＝鳴らす道に手を加えないので、ほかのアプリを開いても曲が鳴り続ける作り（12/26 の音の試し）のまま。
-var Viz = (function () {
-  var N = 24, RATE = 22050, SIZE = 2048, LONGEST = 20 * 60;
-  var cv = $("viz"), cx = cv.getContext("2d"), mini = $("mini"), mx = mini.getContext("2d");
-  var W = 0, H = 0, raf = 0, last = 0, clock = 0;
-  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var url = null, state = "none", pcm = null, job = 0, ref = -14;   // state: none / reading / ready / failed / long
-  var lev = new Float32Array(N), raw = new Float32Array(N), bass = 0, slow = 0, beat = 0;
-  var pts = new Map(), touched = false;
-  var mode = "bars";
-  try { mode = localStorage.getItem("viz-mode") || "bars"; } catch (e) {}
-  if (["bars", "ring", "dots"].indexOf(mode) < 0) mode = "bars";
-
-  // 色：橙1色の濃淡（低い所は暗く、高い所ほど明るい）
-  var STOPS = [[168, 84, 22], [255, 146, 52], [255, 222, 170]];
-  function color(v, a) {
-    v = Math.max(0, Math.min(1, v)) * 2;
-    var i = v >= 1 ? 1 : 0, f = v - i, p = STOPS[i], q = STOPS[i + 1];
-    return "rgba(" + [0, 1, 2].map(function (k) { return Math.round(p[k] + (q[k] - p[k]) * f); }).join(",") + "," + (a == null ? 1 : a) + ")";
-  }
-
-  // --- 曲の読み取り ---
-  function song(u) { job++; url = u; pcm = null; state = "none"; ref = -14; note(); }
-  async function read() {
-    if (!url || state !== "none" || document.hidden || au.paused || !isFinite(au.duration)) return;
-    if (au.duration > LONGEST) { state = "long"; note(); return; }
-    var my = ++job; state = "reading"; note();
-    try {
-      var data = await (await fetch(url)).arrayBuffer();
-      if (my !== job) return;
-      var C = window.OfflineAudioContext || window.webkitOfflineAudioContext, c;
-      try { c = new C(1, 1, RATE); } catch (e) { c = new C(1, 1, RATE * 2); }
-      var b = await c.decodeAudioData(data);
-      if (my !== job) return;
-      var skip = b.sampleRate > RATE * 1.5 ? 2 : 1, len = Math.floor(b.length / skip), out = new Int16Array(len);
-      var L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
-      for (var i = 0; i < len; i++) {
-        var k = i * skip, x = (L[k] + R[k]) / 2;
-        if (skip === 2) x = (x + (L[k + 1] + R[k + 1]) / 2) / 2;
-        out[i] = Math.max(-1, Math.min(1, x)) * 32767;
-      }
-      pcm = out; state = "ready";
-    } catch (e) { if (my === job) state = "failed"; }
-    if (my === job) { note(); wake(); }
-  }
-  function note() {
-    $("vnote").textContent =
-      state === "reading" ? "曲の音を読み取っています…" :
-      state === "failed" ? "この曲の音は読み取れませんでした（再生はできます）" :
-      state === "long" ? "20分より長い曲は、音に合わせた動きになりません" :
-      touched ? "" : "指でなぞると、形が変わります";
-  }
-
-  // --- いまの音を、低い音から高い音まで24に分けて強さを出す ---
-  var win = new Float32Array(SIZE), re = new Float32Array(SIZE), im = new Float32Array(SIZE), rev = new Uint16Array(SIZE), cosT = new Float32Array(SIZE / 2), sinT = new Float32Array(SIZE / 2), edges = [];
-  (function () {
-    var bits = Math.log2(SIZE), i, j;
-    for (i = 0; i < SIZE; i++) {
-      win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / SIZE);
-      for (var r = 0, x = i, b = 0; b < bits; b++) { r = r << 1 | x & 1; x >>= 1; }
-      rev[i] = r;
-    }
-    for (j = 0; j < SIZE / 2; j++) { cosT[j] = Math.cos(2 * Math.PI * j / SIZE); sinT[j] = Math.sin(2 * Math.PI * j / SIZE); }
-    for (i = 0; i <= N; i++) edges.push(50 * Math.pow(9000 / 50, i / N) / (RATE / SIZE));
-  })();
-  function analyse(t) {
-    var start = Math.floor(t * RATE) - SIZE / 2, i, j, k;
-    for (i = 0; i < SIZE; i++) { j = start + i; re[rev[i]] = j >= 0 && j < pcm.length ? pcm[j] / 32768 * win[i] : 0; }
-    im.fill(0);
-    for (var n = 2; n <= SIZE; n <<= 1) {
-      var half = n >> 1, stepBy = SIZE / n;
-      for (i = 0; i < SIZE; i += n) for (j = 0, k = 0; j < half; j++, k += stepBy) {
-        var a = i + j, b = a + half, xr = re[b] * cosT[k] + im[b] * sinT[k], xi = im[b] * cosT[k] - re[b] * sinT[k];
-        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
-      }
-    }
-    var top = -90;
-    for (i = 0; i < N; i++) {
-      var lo = Math.floor(edges[i]), hi = Math.max(lo + 1, Math.ceil(edges[i + 1])), m = 0;
-      for (j = lo; j < hi; j++) m = Math.max(m, re[j] * re[j] + im[j] * im[j]);
-      var db = 10 * Math.log10(m * 16 / (SIZE * SIZE) + 1e-10) + 3 * Math.log2((edges[i] + edges[i + 1]) / 2 * (RATE / SIZE) / 1000);
-      raw[i] = db; top = Math.max(top, db);
-    }
-    ref = Math.max(-34, top > ref ? ref + (top - ref) * .3 : ref - .02);   // 静かな曲でも動きが出るように合わせる
-    for (i = 0; i < N; i++) raw[i] = Math.max(0, Math.min(1, (raw[i] - ref + 40) / 40));
-  }
-  function levels(dt) {
-    var i, on = !au.paused && !au.ended;
-    if (on && state === "ready") analyse(au.currentTime);
-    else for (i = 0; i < N; i++) raw[i] = on ? .16 + .1 * Math.sin(clock * 1.7 + i * .55) : 0;
-    var up = 1 - Math.exp(-dt * 38), down = 1 - Math.exp(-dt * 8);
-    for (i = 0; i < N; i++) lev[i] += (raw[i] - lev[i]) * (raw[i] > lev[i] ? up : down);
-    var b = (lev[0] + lev[1] + lev[2] + lev[3]) / 4;
-    beat = Math.max(0, b - slow - .06);
-    slow += (b - slow) * (1 - Math.exp(-dt * 5));
-    bass = b;
-  }
-
-  // --- 1 バー：指の高さまでバーが持ち上がり、上の印は弾かれて落ちてくる ---
-  var shown = new Float32Array(N), peak = new Float32Array(N), fall = new Float32Array(N);
-  function bars(dt) {
-    cx.clearRect(0, 0, W, H);
-    var pad = 14, top = 30, w = (W - pad * 2) / N, area = H - pad - top, seg = Math.max(4, area / 26), rows = Math.floor(area / seg);
-    for (var i = 0; i < N; i++) {
-      var v = lev[i], x = pad + i * w;
-      pts.forEach(function (p) { var d = x + w / 2 - p.x; v = Math.max(v, Math.exp(-d * d / (2 * w * w * 3.2)) * (H - pad - p.y) / area); });
-      v = Math.min(1, v);
-      var was = shown[i];
-      shown[i] += (v - was) * (1 - Math.exp(-dt * 26));
-      if (shown[i] >= peak[i]) { peak[i] = shown[i]; fall[i] = Math.max(fall[i], Math.min(1.6, (shown[i] - was) / Math.max(dt, .008) * .22)); }
-      fall[i] -= 2.6 * dt; peak[i] += fall[i] * dt;
-      if (peak[i] > 1) { peak[i] = 1; fall[i] = 0; }
-      if (peak[i] < shown[i]) { peak[i] = shown[i]; fall[i] = 0; }
-      var lit = Math.round(shown[i] * rows), at = Math.round(peak[i] * rows);
-      for (var r = 0; r < rows; r++) {
-        cx.fillStyle = r < lit ? color(r / rows) : r === at && at > 0 ? color(r / rows, .95) : "rgba(255,255,255,.055)";
-        cx.fillRect(x + 1.5, H - pad - (r + 1) * seg + 1, w - 3, seg - 2);
-      }
-    }
-  }
-
-  // --- 2 リング：指について動き、押した所から輪が広がる。低い音で脈を打つ ---
-  var cxp = null, cyp = 0, vxp = 0, vyp = 0, turn = 0, waves = [];
-  function ring(dt) {
-    cx.clearRect(0, 0, W, H);
-    if (cxp == null) { cxp = W / 2; cyp = H / 2; }
-    var p = pts.values().next().value, tx = p ? p.x : W / 2, ty = p ? p.y : H / 2;
-    vxp += ((tx - cxp) * 90 - vxp * 11) * dt; vyp += ((ty - cyp) * 90 - vyp * 11) * dt;
-    cxp += vxp * dt; cyp += vyp * dt;
-    turn += dt * (.12 + vxp * .0025);
-    if (beat > .09 && !calm && (!waves.length || waves[waves.length - 1].r > 40)) waves.push({ x: cxp, y: cyp, r: Math.min(W, H) * .2, a: .5 });
-    waves = waves.filter(function (q) { q.r += dt * 230; q.a -= dt * .62; return q.a > 0; });
-    waves.forEach(function (q) { cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.strokeStyle = color(.05, q.a); cx.lineWidth = 2.5; cx.stroke(); });
-    var base = Math.min(W, H) * (.2 + bass * .07), reach = Math.min(W, H) * .27, M = 96;
-    cx.lineWidth = Math.max(2, base * 2 * Math.PI / M * .55); cx.lineCap = "round";
-    for (var i = 0; i < M; i++) {
-      var f = (i < M / 2 ? i : M - 1 - i) / (M / 2) * (N - 1), k = Math.floor(f), v = lev[k] + (lev[Math.min(N - 1, k + 1)] - lev[k]) * (f - k);
-      var a = turn - Math.PI / 2 + i / M * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), e = base + 3 + v * reach;
-      cx.strokeStyle = color(v * 1.05, .35 + v * .65);
-      cx.beginPath(); cx.moveTo(cxp + c * base, cyp + s * base); cx.lineTo(cxp + c * e, cyp + s * e); cx.stroke();
-    }
-    var g = cx.createRadialGradient(cxp, cyp, 0, cxp, cyp, base * .82);
-    g.addColorStop(0, color(1, .25 + bass * .75)); g.addColorStop(1, color(1, .04));
-    cx.fillStyle = g; cx.beginPath(); cx.arc(cxp, cyp, base * .82, 0, 7); cx.fill();
-  }
-
-  // --- 3 粒：押している間は指に集まり、離すと弾ける。低い音で外へ押し出される ---
-  var dots = [], resting = false;
-  function burst(x, y, power) { dots.forEach(function (d) { var dx = d.x - x, dy = d.y - y, r = Math.hypot(dx, dy) + 8; if (r < 170) { d.vx += dx / r * power * (1 - r / 190); d.vy += dy / r * power * (1 - r / 190); } }); }
-  function grains(dt) {
-    if (!dots.length) for (var i = 0; i < 260; i++) { var a0 = i * 2.39996, r0 = Math.sqrt(i / 260); dots.push({ b: Math.floor(i / 260 * N), x: W / 2 + Math.cos(a0) * r0 * W * .42, y: H / 2 + Math.sin(a0) * r0 * H * .42, vx: 0, vy: 0 }); }
-    cx.fillStyle = "rgba(7,7,7," + (calm || resting ? 1 : .3) + ")"; cx.fillRect(0, 0, W, H);
-    var A = W * .47, B = H * .45, S = (A + B) / 2, idle = au.paused ? 0 : 14, keep = Math.exp(-dt * 1.9), kick = beat > .07 ? beat * 1500 * dt * 8 : 0;
-    dots.forEach(function (d) {
-      // 横長の窓に合わせた楕円の道を回る（A・B＝横と縦の半径）
-      var v = lev[d.b], ex = (d.x - W / 2) / A, ey = (d.y - H / 2) / B, r = Math.hypot(ex, ey) + .001, back = (r - (.16 + d.b / N * .74)) * 1.6, sp = idle + v * 260;
-      ex /= r; ey /= r;
-      d.vx += (-ey * sp * A / S - ex * A * back + ex * kick) * dt * 3;
-      d.vy += (ex * sp * B / S - ey * B * back + ey * kick * B / A) * dt * 3;
-      pts.forEach(function (p) { var px = p.x - d.x, py = p.y - d.y, q = Math.hypot(px, py) + 12, f = 2600 / (1 + q / 60); d.vx += (px / q * f - py / q * f * .55) * dt; d.vy += (py / q * f + px / q * f * .55) * dt; });
-      d.vx *= keep; d.vy *= keep; d.x += d.vx * dt; d.y += d.vy * dt;
-      if (d.x < 3) { d.x = 3; d.vx *= -.7; } if (d.x > W - 3) { d.x = W - 3; d.vx *= -.7; }
-      if (d.y < 3) { d.y = 3; d.vy *= -.7; } if (d.y > H - 3) { d.y = H - 3; d.vy *= -.7; }
-      cx.fillStyle = color(d.b / N, .5 + v * .5);
-      cx.beginPath(); cx.arc(d.x, d.y, 1.5 + v * 4.2, 0, 7); cx.fill();
-    });
-  }
-
-  function drawMini() {
-    var w = mini.width, h = mini.height, n = 6, bw = (w - 16) / n;
-    mx.clearRect(0, 0, w, h);
-    for (var i = 0; i < n; i++) {
-      var v = Math.max(lev[i * 4], lev[i * 4 + 1], lev[i * 4 + 2], lev[i * 4 + 3]), bh = Math.max(4, v * (h - 20));
-      mx.fillStyle = color(v); mx.fillRect(8 + i * bw + 2, h - 10 - bh, bw - 4, bh);
-    }
-  }
-  function size() {
-    var r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
-    var w = cv.clientWidth, h = cv.clientHeight;
-    if (w && (w !== W || h !== H)) { W = w; H = h; cv.width = Math.round(w * d); cv.height = Math.round(h * d); cx.setTransform(d, 0, 0, d, 0, 0); cxp = null; dots = []; }
-    if (mini.width !== 88) { mini.width = 88; mini.height = 68; }
-  }
-  function frame(t) {
-    raf = 0;
-    var dt = Math.min(.05, last ? (t - last) / 1000 : .016); last = t; clock += dt;
-    levels(dt);
-    var wide = window.innerWidth >= 800;
-    if (wide || document.body.classList.contains("sheet")) (mode === "ring" ? ring : mode === "dots" ? grains : bars)(dt);
-    if (!wide) drawMini();
-    // 止まっていて、指も離れ、動きも収まったら描くのをやめる（電池のため）
-    var alive = !au.paused || pts.size || waves.length || Math.abs(vxp) + Math.abs(vyp) > 2;
-    for (var i = 0; i < N && !alive; i++) alive = lev[i] > .004 || mode === "bars" && (shown[i] > .004 || peak[i] > .004);
-    if (!alive && mode === "dots") alive = dots.some(function (d) { return Math.abs(d.vx) + Math.abs(d.vy) > 5; });
-    if (alive) raf = requestAnimationFrame(frame);
-    else { last = 0; if (mode === "dots" && dots.length) { resting = true; grains(0); resting = false; } }   // 尾を消して止める
-  }
-  function wake() { size(); read(); if (!raf) raf = requestAnimationFrame(frame); }
-  function setMode(m) {
-    mode = m; try { localStorage.setItem("viz-mode", m); } catch (e) {}
-    document.querySelectorAll("#vmodes button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.mode === m); });
-    cx.clearRect(0, 0, W, H); wake();
-  }
-
-  function at(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
-  cv.addEventListener("pointerdown", function (e) {
-    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
-    var p = at(e); pts.set(e.pointerId, p);
-    if (mode === "ring") waves.push({ x: p.x, y: p.y, r: 8, a: 1 });
-    if (!touched) { touched = true; note(); }
-    wake();
-  });
-  cv.addEventListener("pointermove", function (e) { if (pts.has(e.pointerId)) pts.set(e.pointerId, at(e)); });
-  ["pointerup", "pointercancel"].forEach(function (n) {
-    cv.addEventListener(n, function (e) { var p = pts.get(e.pointerId); if (!p) return; pts.delete(e.pointerId); if (mode === "dots") burst(p.x, p.y, 900); wake(); });
-  });
-  document.querySelectorAll("#vmodes button").forEach(function (b) { b.addEventListener("click", function () { setMode(b.dataset.mode); }); });
-  window.addEventListener("resize", wake);
-  note(); setMode(mode);
-  return { song: song, wake: wake, peek: function () { return { state: state, mode: mode, lev: Array.from(lev), pcm: pcm ? pcm.length : 0, running: !!raf }; } };
-})();
 
 tick();
 render();
