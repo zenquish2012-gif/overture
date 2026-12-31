@@ -357,7 +357,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
 <body>
 <main>
   <div class="top">
-    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 3</small></span></span>
+    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 4</small></span></span>
     <time class="clock" id="clock"><span class="d" id="clockD"></span><span class="h" id="clockH"></span></time>
   </div>
 
@@ -1095,7 +1095,7 @@ function stopAll() { loading++; au.pause(); au.removeAttribute("src"); au.load()
 
 // --- イコライザー（最初はオフ） ---
 // オフの間は、今までと同じ＝<audio> 1つがそのまま鳴らし、Web Audio も audioSession も使わない。
-// オンの間だけ、別の <audio>（auEq）→ 音量 → フィルター5つ → 出力、の通り道で鳴らす。オフに戻すと、通り道ごと捨てる。
+// オンの間だけ、別の <audio>（auEq）→ 音量 → フィルター5つ → 音割れ止め → 出力、の通り道で鳴らす。オフに戻すと、通り道ごと捨てる。
 // 最後に選んだ音は、localStorage の overture-eq に覚える（{ on, gains: [5つ] }）。壊れた値は、オフ・フラットとして扱う
 var EQKEY = "overture-eq";
 var EQ_BANDS = [["低音", 60, "lowshelf"], ["中低音", 250, "peaking"], ["中音", 1000, "peaking"], ["中高音", 4000, "peaking"], ["高音", 12000, "highshelf"]];
@@ -1103,7 +1103,7 @@ var EQ_PRESETS = [["フラット", [0, 0, 0, 0, 0]], ["低音強め", [6, 3, 0, 
 // ジャンルごとのプリセット（並びは EQ_BANDS と同じ＝低音・中低音・中音・中高音・高音）
 var EQ_GENRES = [["ロック", [5, 2, -1, 3, 4]], ["ポップス", [-1, 2, 4, 2, -1]], ["ジャズ", [3, 1, -2, 2, 4]], ["クラシック", [3, 2, 0, 0, 3]], ["ダンス", [6, 0, -2, 2, 5]], ["ヒップホップ", [6, 4, -1, 1, 2]]];
 var EQ_STUCK = "イコライザーの通り道が止まっています。もう一度「再生」を押すか、イコライザーをオフにすると鳴ります。";
-var eq = { on: false, gains: [0, 0, 0, 0, 0] }, eqCtx = null, eqPre = null, eqFilters = [], eqTimer = 0;
+var eq = { on: false, gains: [0, 0, 0, 0, 0] }, eqCtx = null, eqPre = null, eqFilters = [], eqStop = null, eqPost = null, eqTimer = 0;
 function eqLoad() {
   var o = null;
   try { o = JSON.parse(localStorage.getItem(EQKEY)); } catch (e) {}
@@ -1112,10 +1112,45 @@ function eqLoad() {
   if (Array.isArray(o.gains) && o.gains.length === 5 && o.gains.every(function (g) { return typeof g === "number" && isFinite(g); })) eq.gains = o.gains.map(function (g) { return Math.max(-12, Math.min(12, Math.round(g))); });
 }
 function eqSave() { try { localStorage.setItem(EQKEY, JSON.stringify(eq)); } catch (e) { toast("この端末に保存できませんでした。"); } }
-// 音割れを防ぐ：いちばん持ち上げた分だけ、全体の音量を下げる（dB）
-function eqTrim() { return -Math.max(0, Math.max.apply(null, eq.gains)); }
+// 聞こえる大きさをそろえる：どの音を選んでもフラットと同じ大きさに聞こえるように、全体の音量を足し引きする（dB）。
+// 求め方＝5つのフィルターを通した後の強さを、耳の感じ方の重み（ITU-R BS.1770 の K 特性）を掛けて低い音から高い音まで足し、通す前と比べる。
+// もとの音は、高い音ほど少し弱い、ふつうの音楽に近い形（1オクターブごとに -1.5 dB）と見なす
+function eqCoef(type, f, g) {
+  var A = Math.pow(10, g / 40), w = 2 * Math.PI * f / 48000, c = Math.cos(w), s = Math.sin(w), q = s / 2, k = s * Math.SQRT2 * Math.sqrt(A), m = type === "lowshelf" ? 1 : -1;
+  if (type === "peaking") return [1 + q * A, -2 * c, 1 - q * A, 1 + q / A, -2 * c, 1 - q / A];
+  return [A * (A + 1 - m * (A - 1) * c + k), 2 * m * A * (A - 1 - m * (A + 1) * c), A * (A + 1 - m * (A - 1) * c - k), A + 1 + m * (A - 1) * c + k, -2 * m * (A - 1 + m * (A + 1) * c), A + 1 + m * (A - 1) * c - k];
+}
+function eqPower(q, f) {
+  var w = 2 * Math.PI * f / 48000, c = Math.cos(w), s = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w), sq = function (x) { return x * x; };
+  return (sq(q[0] + q[1] * c + q[2] * c2) + sq(q[1] * s + q[2] * s2)) / (sq(q[3] + q[4] * c + q[5] * c2) + sq(q[4] * s + q[5] * s2));
+}
+var EAR = [[1.53512485958697, -2.69169618940638, 1.19839281085285, 1, -1.69065929318241, 0.73248077421585], [1, -2, 1, 1, -1.99004745483398, 0.99007225036621]];
+function eqTrim() {
+  var qs = EQ_BANDS.map(function (d, i) { return eqCoef(d[2], d[1], eq.gains[i]); }), before = 0, after = 0;
+  for (var i = 0; i <= 90; i++) {
+    var f = 20 * Math.pow(1000, i / 90), w = eqPower(EAR[0], f) * eqPower(EAR[1], f) * Math.pow(10, -0.15 * Math.log2(f / 1000));
+    before += w; after += qs.reduce(function (x, q) { return x * eqPower(q, f); }, w);
+  }
+  return Math.max(-12, Math.min(12, 10 * Math.log10(before / after)));
+}
+// 音割れ止め：持ち上げた音が上限を超えそうな瞬間だけ、自動で抑える部品（DynamicsCompressor）。
+// この部品は、かけると全体を少し大きくして返す決まりなので、その分を後ろの eqPost で戻す。フラットの時は何も持ち上げないので、効かせない（ratio 1）
+var STOP = { threshold: -1, knee: 0, ratio: 20, attack: 0.001, release: 0.25 };
+function eqGuard() {
+  var need = eq.gains.some(function (g) { return g !== 0; });
+  eqStop.ratio.value = need ? STOP.ratio : 1;
+  eqPost.gain.value = need ? Math.pow(10, 0.6 * (STOP.threshold - STOP.threshold / STOP.ratio) / 20) : 1;
+}
+// 音量 → フィルター5つ → 音割れ止め → 戻し、をつないで、入口と出口を返す
+function eqChain(c) {
+  var pre = c.createGain(), node = pre, fs = [], stop = c.createDynamicsCompressor(), post = c.createGain();
+  EQ_BANDS.forEach(function (d) { var f = c.createBiquadFilter(); f.type = d[2]; f.frequency.value = d[1]; if (d[2] === "peaking") f.Q.value = 1; node.connect(f); node = f; fs.push(f); });
+  ["threshold", "knee", "attack", "release"].forEach(function (k) { stop[k].value = STOP[k]; });
+  node.connect(stop); stop.connect(post);
+  return { pre: pre, filters: fs, stop: stop, post: post };
+}
 function eqApply() {
-  if (eqCtx) { eqFilters.forEach(function (f, i) { f.gain.value = eq.gains[i]; }); eqPre.gain.value = Math.pow(10, eqTrim() / 20); }
+  if (eqCtx) { eqFilters.forEach(function (f, i) { f.gain.value = eq.gains[i]; }); eqPre.gain.value = Math.pow(10, eqTrim() / 20); eqGuard(); }
   $("eqBtn").setAttribute("aria-pressed", eq.on);
   $("eqBtn").setAttribute("aria-label", eq.on ? "イコライザー（オン）" : "イコライザー（オフ）");
 }
@@ -1127,13 +1162,11 @@ function eqMake() {
   a.preload = "metadata";
   try {
     c = new AC();
-    var node = c.createGain(), fs = [];
-    c.createMediaElementSource(a).connect(node); eqPre = node;
-    EQ_BANDS.forEach(function (d) { var f = c.createBiquadFilter(); f.type = d[2]; f.frequency.value = d[1]; if (d[2] === "peaking") f.Q.value = 1; node.connect(f); node = f; fs.push(f); });
-    node.connect(c.destination);
-    eqFilters = fs; eqCtx = c;
+    var n = eqChain(c);
+    c.createMediaElementSource(a).connect(n.pre); n.post.connect(c.destination);
+    eqPre = n.pre; eqFilters = n.filters; eqStop = n.stop; eqPost = n.post; eqCtx = c;
     c.addEventListener("statechange", function () { if (c === eqCtx && c.state === "running" && $("msg").textContent === EQ_STUCK) say(""); });
-  } catch (e) { if (c) { try { c.close(); } catch (x) {} } eqCtx = null; eqPre = null; eqFilters = []; return null; }
+  } catch (e) { if (c) { try { c.close(); } catch (x) {} } eqCtx = null; eqPre = null; eqFilters = []; eqStop = eqPost = null; return null; }
   wire(a);
   return a;
 }
@@ -1150,7 +1183,7 @@ function eqUse(on) {
     if (src) { au.src = src; try { au.currentTime = t; } catch (e) {} }
     setPlaying(false);                           // 鳴らし直すと、新しい方の合図で「再生中」に戻る
   }
-  if (!on && eqCtx) { var c = eqCtx; eqCtx = null; eqPre = null; eqFilters = []; clearTimeout(eqTimer); try { c.close(); } catch (e) {} if ($("msg").textContent === EQ_STUCK) say(""); }
+  if (!on && eqCtx) { var c = eqCtx; eqCtx = null; eqPre = null; eqFilters = []; eqStop = eqPost = null; clearTimeout(eqTimer); try { c.close(); } catch (e) {} if ($("msg").textContent === EQ_STUCK) say(""); }
   // 裏でも鳴らす指定（ある端末だけ）。オンの間は playback、オフに戻したら元の auto
   try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {}
   eqApply();
@@ -1193,8 +1226,7 @@ function eqDlg() {
       seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.on === String(eq.on)); });
       sets.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.g === eq.gains.join()); });
       rows.forEach(function (x, i) { x[0].value = eq.gains[i]; x[1].textContent = (eq.gains[i] > 0 ? "+" : "") + eq.gains[i] + " dB"; });
-      var t = eqTrim();
-      trim.textContent = (eq.on ? "" : "いまはオフなので、音は変わりません。") + (t ? "音割れを防ぐため、全体の音量を " + -t + " dB 下げます。" : "") + "選んだ音は、この端末が覚えます。";
+      trim.textContent = (eq.on ? "" : "いまはオフなので、音は変わりません。") + "どの音を選んでも、フラットと同じくらいの大きさに聞こえるように、音量を自動でそろえます。選んだ音は、この端末が覚えます。";
     }
     sync();
   });
