@@ -1289,6 +1289,22 @@ function cleanShelf(o) {
   var al = named(o.albums, function () { return placed; });
   return { albums: al, loose: ids(o.loose, placed), lists: named(o.lists, function () { return new Set(); }) };
 }
+// 同じ名前が2つ以上あるアルバム・プレイリストを探す（アルバムとプレイリストで同じ名前なのは、数えない）。
+// あると、名前で突き合わせる時に中身が1つに混ざるので、読み込みは止める。o＝読んだ控え（点検の前の形）。渡さなければ、今の端末の中を調べる
+function shelfDups(o) {
+  var arr = function (a) { return Array.isArray(a) ? a : []; }, out = [];
+  var look = function (word, list) {
+    var seen = new Set(), told = new Set();
+    arr(list).slice(0, 2000).forEach(function (x) {
+      var n = x && typeof x.name === "string" ? x.name.slice(0, 500) : "";
+      if (!n.trim()) return;
+      if (seen.has(n) && !told.has(n)) { told.add(n); out.push(word + "「" + n + "」"); }
+      seen.add(n);
+    });
+  };
+  look("アルバム", o ? o.albums : albums); look("プレイリスト", o ? o.lists : lists);
+  return out.length > 4 ? out.slice(0, 4).join("、") + " ほか" + (out.length - 4) + "個" : out.join("、");
+}
 // 控えと今の中身を突き合わせて、何を書き足すかを決める。ここでは写しの上で計算するだけで、保存の中身も画面も変えない。
 // 決まり＝足すだけで、消さない。同じ名前のアルバムは同じ物として使う。控えにある曲は控えのアルバムへ移し、アルバムの中の曲順も控えの順にする。
 // 同じ名前のプレイリストは、今ある曲順を残して、足りない曲だけを足す。端末に無い曲は飛ばして、数だけ数える
@@ -1355,6 +1371,8 @@ function shelfIoDlg() {
     ta.value = albums.length || lists.length ? JSON.stringify(shelfOut(), null, 1) : "";
     box.appendChild(el("p", { "class": "hint" }, "いまのアルバムとプレイリストの並びです。コピーして、メモなどに残します。曲のファイルと曲名は入りません。"));
     box.appendChild(ta);
+    var twice = shelfDups();
+    if (twice) box.appendChild(el("p", { "class": "hint" }, "同じ名前が2つあります：" + twice + "。書き出しはできますが、このままでは読み込みが止まります。先に名前を直しておくと確かです。"));
     box.appendChild(el("p", { "class": "hint" }, "読み込む時は、先に曲を入れ直してから、控えを貼って「読み込む前に確かめる」を押します。今ある曲・アルバム・プレイリストは消しません。"));
     box.appendChild(err);
     var go = btn("この内容で読み込む", "act main", async function () {
@@ -1381,6 +1399,9 @@ function shelfIoDlg() {
       try { o = JSON.parse(ta.value); } catch (e) {}
       d = cleanShelf(o);
       if (!d) { err.textContent = o && Array.isArray(o.groups) ? "これは登録（ボタン）の控えです。ランチャーの「編集」から読み込みます。" : "読み取れませんでした。書き出した文字をそのまま貼ってください。"; return; }
+      // 同じ名前が2つ以上ある時は、中身が混ざるので読み込まない
+      var inFile = shelfDups(o), here = shelfDups();
+      if (inFile || here) { err.textContent = "同じ名前が2つ以上あるので、読み込みません。何も変えていません。" + (inFile ? "控えの中：" + inFile + "。書き出した側で名前を直して、書き出し直してください。" : "") + (here ? "この端末の中：" + here + "。「直す」から名前を変えてから、もう一度確かめてください。" : ""); return; }
       var r = shelfMerge(d), n = r.n, t = [];
       t.push("控えの曲のうち、この端末にある曲は" + n.found + "曲、足りない曲は" + n.missing + "曲です。");
       if (n.missing) t.push("足りない曲は飛ばします。");
