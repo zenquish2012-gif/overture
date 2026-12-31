@@ -79,6 +79,9 @@ button, .key, .top, .panel h2, .times { -webkit-user-select: none; user-select: 
   font: 600 15px/1 var(--mono); letter-spacing: .16em; color: #d2d2d2; text-shadow: var(--engrave);
 }
 .plate svg { flex: none; display: block; }
+/* 版の番号：名前の下に彫る。段も幅も増やさない（名前の板の高さ44pxの中に収める） */
+.plate .pn { display: flex; flex-direction: column; gap: 4px; }
+.plate .ver { font: 500 12px/1 var(--mono); letter-spacing: .1em; color: var(--sub); }
 /* 日付と時刻：オーディオ機器の表示窓 */
 .clock {
   flex: none; display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 6px 14px; border-radius: 6px;
@@ -343,7 +346,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
 <body>
 <main>
   <div class="top">
-    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg>OVERTURE</span>
+    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 1</small></span></span>
     <time class="clock" id="clock"><span class="d" id="clockD"></span><span class="h" id="clockH"></span></time>
   </div>
 
