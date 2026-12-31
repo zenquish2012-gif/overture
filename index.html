@@ -65,7 +65,7 @@ button, .key, .top, .panel h2, .times { -webkit-user-select: none; user-select: 
 :focus-visible { outline: 3px solid #ffd08a; outline-offset: 2px; }
 
 /* 押せる物に共通の形：上の縁だけが光り、手前に厚みがある。--h＝厚み */
-.cap, .transport button, .modes button, .act, .pick, .closebtn, .more, .bar .bk, button.tape {
+.cap, .transport button, .modes button, .act, .pick, .closebtn, .eqbtn, .more, .bar .bk, button.tape {
   --h: 3px;
   color: var(--ink);
   background: linear-gradient(var(--cap-top), var(--cap-bottom));
@@ -129,7 +129,7 @@ span.tape::after { content: ""; flex: 1; height: 2px; background: var(--groove);
   transition: transform .26s cubic-bezier(.25, 2.2, .5, 1), box-shadow .16s;
 }
 /* ランプ */
-.cap::after, .modes button::after {
+.cap::after, .modes button::after, .eqbtn::after {
   content: ""; position: absolute; right: 7px; top: 7px; width: 5px; height: 5px; border-radius: 50%;
   background: #4a3522; box-shadow: 0 0 0 1px #0b0b0b, 0 1px 0 1px #ffffff1f;
 }
@@ -142,7 +142,7 @@ span.tape::after { content: ""; flex: 1; height: 2px; background: var(--groove);
   transform: translateY(4px); background: linear-gradient(#1a1a1a, #212121); color: #ffd9ab;
   box-shadow: inset 0 3px 6px #000, inset 0 0 0 1px #333, 0 1px 0 var(--rim); transition: transform .06s ease-out, box-shadow .06s;
 }
-.key.down .cap::after, .key.on .cap::after, .modes button[aria-pressed=true]::after { background: radial-gradient(circle at 40% 35%, #fff3d8, var(--glow) 60%); box-shadow: 0 0 0 1px #5d3205, 0 0 10px 3px #ff9a2ea6; }
+.key.down .cap::after, .key.on .cap::after, .modes button[aria-pressed=true]::after, .eqbtn[aria-pressed=true]::after { background: radial-gradient(circle at 40% 35%, #fff3d8, var(--glow) 60%); box-shadow: 0 0 0 1px #5d3205, 0 0 10px 3px #ff9a2ea6; }
 .key b { font-size: 15px; line-height: 1.25; font-weight: 600; letter-spacing: -.03em; word-break: keep-all; overflow-wrap: anywhere; }
 .key small { font-size: 12px; color: #b5b5b5; line-height: 1.2; }
 /* アイコン：名前の左に置く。1つでも絵が入っていれば（.icons）、全部のボタンの字を1段小さくしてそろえる */
@@ -306,13 +306,19 @@ ol#list li.cur .line b { font-weight: 600; }
 .bar .bk:disabled { opacity: .5; }
 .deck-head { display: flex; align-items: center; justify-content: space-between; }
 .closebtn { min-height: 44px; padding: 0 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
+/* イコライザーのボタン：見出しの段に置く（段を増やさない）。オンの間は、ランプが橙に光り、字も橙になる */
+.eqbtn { min-height: 44px; padding: 0 24px 0 14px; border-radius: 6px; font-weight: 600; font-size: 14px; }
+.eqbtn[aria-pressed=true] { color: #ffd9ab; }
+.eqband { display: grid; grid-template-columns: 4.5em 1fr 4em; align-items: center; gap: 8px; font-size: 14px; }
+.eqband input { width: 100%; height: 44px; margin: 0; padding: 0; accent-color: #ff9a2e; background: none; border: 0; }
+.eqband output { text-align: right; font-variant-numeric: tabular-nums; color: var(--glow-soft); }
 
 /* 押した時に沈む動き（ランチャーのボタン .key 以外の全部）。--sink＝沈む深さで、ボタンの下の厚みに合わせる。
    ::before は、沈んだ分だけ空く上の端を埋める。ないと、上の端を押した時に指から外れて押したことにならない */
 button:not(.key), .act { --sink: 3px; position: relative; transition: transform .12s, box-shadow .12s; }
 button:not(.key).down, .act.down { transform: translateY(var(--sink)); transition-duration: .05s; }
 button:not(.key).down::before, .act.down::before { content: ""; position: absolute; inset: calc(-1 * var(--sink)) 0 0; }
-.transport button.down, .modes button.down, .bar .bk.down, .act.down, .pick.down, .closebtn.down, .more.down, button.tape.down { background: linear-gradient(#1a1a1a, #212121); color: #ffd9ab; box-shadow: inset 0 3px 6px #000, inset 0 0 0 1px #333, 0 1px 0 var(--rim); }
+.transport button.down, .modes button.down, .bar .bk.down, .act.down, .pick.down, .closebtn.down, .eqbtn.down, .more.down, button.tape.down { background: linear-gradient(#1a1a1a, #212121); color: #ffd9ab; box-shadow: inset 0 3px 6px #000, inset 0 0 0 1px #333, 0 1px 0 var(--rim); }
 .bar .open.down, ol#list .line.down { transform: none; background: #ffffff14; }
 @media (max-width: 799px) {
   .top { gap: 8px; }
@@ -322,6 +328,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
   .clock .h { font-size: 19px; }
   .clock .h small { font-size: 14px; }
   .deck-head { flex-direction: row-reverse; justify-content: flex-end; gap: 14px; }
+  .eqbtn { margin-left: auto; }
   .deck {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
     border-radius: 14px 14px 0 0; padding: 14px max(14px, var(--sr)) calc(16px + var(--sb)) max(14px, var(--sl));
@@ -339,6 +346,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
   .unit { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; gap: 12px; }
   .bar, .closebtn, .scrim { display: none; }
   .deck-head { min-height: 44px; }
+  .eqbtn { order: 1; }
   .mesh { top: 118px; bottom: calc(var(--sb) + 16px); }
 }
 </style>
@@ -346,7 +354,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
 <body>
 <main>
   <div class="top">
-    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 1</small></span></span>
+    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 2</small></span></span>
     <time class="clock" id="clock"><span class="d" id="clockD"></span><span class="h" id="clockH"></span></time>
   </div>
 
@@ -364,7 +372,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
     </section>
 
     <section class="panel deck" id="deck" aria-labelledby="h-deck">
-      <div class="deck-head"><h2 id="h-deck">DECK</h2><button type="button" class="closebtn" id="closeBtn">閉じる</button></div>
+      <div class="deck-head"><button type="button" class="eqbtn" id="eqBtn" aria-pressed="false">イコライザー</button><h2 id="h-deck">DECK</h2><button type="button" class="closebtn" id="closeBtn">閉じる</button></div>
       <div class="well" id="well">
         <p class="now-top"><span id="nowFrom"></span><span id="nowAt"></span></p>
         <div class="now-title"><p id="title">曲が入っていません</p></div>
@@ -833,8 +841,10 @@ var db = null, songs = [], albums = [], lists = [], mem = new Map();   // mem＝
 var ctx = { type: "all" }, curId = null, loading = 0;                  // ctx＝いま鳴らしている並び（全曲・アルバム・プレイリスト）
 var view = { tab: "album", open: null };                               // view＝いま見ている棚（鳴らす並びとは別）
 var urls = new Map(), LAST = "overture-last";
-var au = new Audio();
-au.preload = "metadata";
+// 曲を鳴らす部品。auPlain＝そのまま鳴らす（今までどおり・Web Audio を通さない）。イコライザーがオンの間だけ、別の部品（auEq）を作ってそちらで鳴らす。
+// au＝いま鳴らしている方。一度 Web Audio につないだ部品は外せないので、オフに戻す時は auEq ごと捨てて auPlain に戻る
+var auPlain = new Audio(), au = auPlain;
+auPlain.preload = "metadata";
 var AUDIO = /\.(mp3|m4a|m4b|aac|wav|aiff?|flac|ogg|opus)$/i;
 var natural = new Intl.Collator("ja", { numeric: true, sensitivity: "base" });
 
@@ -1071,10 +1081,115 @@ function select(id, c, autoplay) {
   try { localStorage.setItem(LAST, JSON.stringify({ ctx: ctx, id: id })); } catch (e) {}
   render();
 }
-function play() { var p = au.play(); if (p) p.catch(function (e) { if (e && e.name === "AbortError") return; say("再生できませんでした。もう一度「再生」を押してください。"); }); }
+function play() {
+  if (eq.on && au === auPlain) eqUse(true);   // イコライザーの通り道は、開いただけでは作らない。再生を押した時に作る
+  if (au !== auPlain) eqWake();
+  var p = au.play(); if (p) p.catch(function (e) { if (e && e.name === "AbortError") return; say("再生できませんでした。もう一度「再生」を押してください。"); });
+}
 function toggle() { if (!curId) step(1); else if (au.paused) play(); else au.pause(); }
 function step(d) { var s = neighbor(d); if (s) select(s.id, null, true); }
 function stopAll() { loading++; au.pause(); au.removeAttribute("src"); au.load(); curId = null; $("pos").value = 0; $("pos").max = 0; $("pos").disabled = true; $("tc").textContent = $("td").textContent = "0:00"; dialMarks(0); }
+
+// --- イコライザー（最初はオフ） ---
+// オフの間は、今までと同じ＝<audio> 1つがそのまま鳴らし、Web Audio も audioSession も使わない。
+// オンの間だけ、別の <audio>（auEq）→ 音量 → フィルター5つ → 出力、の通り道で鳴らす。オフに戻すと、通り道ごと捨てる。
+// 最後に選んだ音は、localStorage の overture-eq に覚える（{ on, gains: [5つ] }）。壊れた値は、オフ・フラットとして扱う
+var EQKEY = "overture-eq";
+var EQ_BANDS = [["低音", 60, "lowshelf"], ["中低音", 250, "peaking"], ["中音", 1000, "peaking"], ["中高音", 4000, "peaking"], ["高音", 12000, "highshelf"]];
+var EQ_PRESETS = [["フラット", [0, 0, 0, 0, 0]], ["低音強め", [6, 3, 0, 0, 0]], ["声をはっきり", [-2, 0, 3, 4, 1]], ["高音くっきり", [0, 0, 0, 3, 6]], ["小さい音量向け", [5, 2, 0, 2, 4]]];
+var EQ_STUCK = "イコライザーの通り道が止まっています。もう一度「再生」を押すか、イコライザーをオフにすると鳴ります。";
+var eq = { on: false, gains: [0, 0, 0, 0, 0] }, eqCtx = null, eqPre = null, eqFilters = [], eqTimer = 0;
+function eqLoad() {
+  var o = null;
+  try { o = JSON.parse(localStorage.getItem(EQKEY)); } catch (e) {}
+  if (!o || typeof o !== "object") return;
+  eq.on = o.on === true;
+  if (Array.isArray(o.gains) && o.gains.length === 5 && o.gains.every(function (g) { return typeof g === "number" && isFinite(g); })) eq.gains = o.gains.map(function (g) { return Math.max(-12, Math.min(12, Math.round(g))); });
+}
+function eqSave() { try { localStorage.setItem(EQKEY, JSON.stringify(eq)); } catch (e) { toast("この端末に保存できませんでした。"); } }
+// 音割れを防ぐ：いちばん持ち上げた分だけ、全体の音量を下げる（dB）
+function eqTrim() { return -Math.max(0, Math.max.apply(null, eq.gains)); }
+function eqApply() {
+  if (eqCtx) { eqFilters.forEach(function (f, i) { f.gain.value = eq.gains[i]; }); eqPre.gain.value = Math.pow(10, eqTrim() / 20); }
+  $("eqBtn").setAttribute("aria-pressed", eq.on);
+  $("eqBtn").setAttribute("aria-label", eq.on ? "イコライザー（オン）" : "イコライザー（オフ）");
+}
+// 通り道を作る。指で押した時に呼ぶ。作れなければ false
+function eqMake() {
+  if (eqCtx) return au;
+  var AC = window.AudioContext || window.webkitAudioContext, a = new Audio(), c = null;
+  if (!AC) return null;
+  a.preload = "metadata";
+  try {
+    c = new AC();
+    var node = c.createGain(), fs = [];
+    c.createMediaElementSource(a).connect(node); eqPre = node;
+    EQ_BANDS.forEach(function (d) { var f = c.createBiquadFilter(); f.type = d[2]; f.frequency.value = d[1]; if (d[2] === "peaking") f.Q.value = 1; node.connect(f); node = f; fs.push(f); });
+    node.connect(c.destination);
+    eqFilters = fs; eqCtx = c;
+    c.addEventListener("statechange", function () { if (c === eqCtx && c.state === "running" && $("msg").textContent === EQ_STUCK) say(""); });
+  } catch (e) { if (c) { try { c.close(); } catch (x) {} } eqCtx = null; eqPre = null; eqFilters = []; return null; }
+  wire(a);
+  return a;
+}
+// 鳴らす部品を入れ替える（on＝イコライザーの通り道へ／off＝そのままの道へ）。曲と位置を引き継ぐ。再生中だったかどうかを返す（鳴らし直すのは呼んだ側）
+function eqUse(on) {
+  var old = au, was = !old.paused, t = old.currentTime || 0, src = old.getAttribute("src"), next = auPlain;
+  if (on) {
+    next = eqMake();
+    if (!next) { eq.on = false; eqSave(); eqApply(); say("この端末では、イコライザーを使えません。オフのまま鳴らします。"); return was; }
+  }
+  if (next !== old) {
+    au = next;                                   // ここから先、old の合図は捨てられる
+    old.pause(); old.removeAttribute("src"); old.load();
+    if (src) { au.src = src; try { au.currentTime = t; } catch (e) {} }
+    setPlaying(false);                           // 鳴らし直すと、新しい方の合図で「再生中」に戻る
+  }
+  if (!on && eqCtx) { var c = eqCtx; eqCtx = null; eqPre = null; eqFilters = []; clearTimeout(eqTimer); try { c.close(); } catch (e) {} if ($("msg").textContent === EQ_STUCK) say(""); }
+  // 裏でも鳴らす指定（ある端末だけ）。オンの間は playback、オフに戻したら元の auto
+  try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {}
+  eqApply();
+  return was;
+}
+// 通り道が止まっていたら（interrupted・suspended）、戻しを試す。少し待っても戻らなければ、することを伝える
+function eqWake() {
+  var c = eqCtx;
+  if (!c || c.state === "running") return;
+  try { var p = c.resume(); if (p) p.catch(function () {}); } catch (e) {}
+  clearTimeout(eqTimer);
+  eqTimer = setTimeout(function () { if (c === eqCtx && c.state !== "running" && !au.paused) say(EQ_STUCK); }, 1500);
+}
+document.addEventListener("visibilitychange", function () { if (!document.hidden && au !== auPlain && !au.paused) eqWake(); });
+// オン・オフを切り替える（窓の中のボタンから＝指で押した時）
+function eqSet(on) {
+  eq.on = on; eqSave();
+  if (on ? !au.paused : au !== auPlain) { if (eqUse(on)) play(); }   // オンにするのは鳴っている時だけ。止まっている時は、次に再生を押した時に通り道を作る
+  eqApply();
+}
+function eqDlg() {
+  openDlg("イコライザー", function (box) {
+    var seg = el("div", { "class": "modes", role: "group", "aria-label": "イコライザーのオンとオフ" }), pre = el("div", { "class": "acts", role: "group", "aria-label": "プリセット" }), trim = el("p", { "class": "hint" }), rows = [];
+    [[false, "オフ"], [true, "オン"]].forEach(function (k) { var b = btn(k[1], "", function () { eqSet(k[0]); sync(); }); b.dataset.on = k[0]; seg.appendChild(b); });
+    box.appendChild(seg);
+    box.appendChild(el("p", { "class": "hint" }, "オフの間は、今までと同じ鳴らし方です。オンにすると、音をイコライザーに通します。調子が悪い時は、オフに戻してください。"));
+    EQ_PRESETS.forEach(function (p) { var b = btn(p[0], "act", function () { eq.gains = p[1].slice(); eqSave(); eqApply(); sync(); }); b.dataset.g = p[1].join(); pre.appendChild(b); });
+    box.appendChild(pre);
+    EQ_BANDS.forEach(function (d, i) {
+      var w = el("label", { "class": "eqband" }), r = el("input", { type: "range", min: "-12", max: "12", step: "1", "aria-label": d[0] }), o = el("output");
+      r.addEventListener("input", function () { eq.gains[i] = +r.value; eqSave(); eqApply(); sync(); });
+      w.appendChild(el("span", null, d[0])); w.appendChild(r); w.appendChild(o); box.appendChild(w); rows.push([r, o]);
+    });
+    box.appendChild(trim);
+    function sync() {
+      seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.on === String(eq.on)); });
+      pre.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.g === eq.gains.join()); });
+      rows.forEach(function (x, i) { x[0].value = eq.gains[i]; x[1].textContent = (eq.gains[i] > 0 ? "+" : "") + eq.gains[i] + " dB"; });
+      var t = eqTrim();
+      trim.textContent = (eq.on ? "" : "いまはオフなので、音は変わりません。") + (t ? "音割れを防ぐため、全体の音量を " + -t + " dB 下げます。" : "") + "選んだ音は、この端末が覚えます。";
+    }
+    sync();
+  });
+}
 
 // --- 曲を入れる ---
 // フォルダの名前をアルバムの名前にする。「Disc 1」「CD2」のようなフォルダは、1つ上の名前を使う
@@ -1505,13 +1620,18 @@ function setPlaying(on) {
   $("barPlay").textContent = on ? "停止" : "再生";
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = on ? "playing" : "paused";
 }
-au.addEventListener("play", function () { setPlaying(true); say(""); });
-au.addEventListener("pause", function () { setPlaying(false); });
-au.addEventListener("ended", function () { step(1); });
-au.addEventListener("error", function () { if (curId && au.getAttribute("src")) say("この曲は再生できませんでした。"); });
-au.addEventListener("loadedmetadata", function () { $("pos").max = au.duration || 0; $("pos").disabled = false; $("td").textContent = fmt(au.duration); dialMarks(au.duration); });
 var seeking = false;   // つまみを動かしている間は、曲の進みで引き戻さない
-au.addEventListener("timeupdate", function () { if (seeking) return; $("pos").value = au.currentTime; $("tc").textContent = fmt(au.currentTime); });
+// 曲を鳴らす部品に、合図の受け取りを付ける。そのまま用にもイコライザー用にも同じ物を付け、いま鳴らしていない方（a !== au）の合図では何も動かさない
+function wire(a) {
+  var on = function (type, fn) { a.addEventListener(type, function () { if (a === au) fn(); }); };
+  on("play", function () { setPlaying(true); say(""); });
+  on("pause", function () { setPlaying(false); });
+  on("ended", function () { step(1); });
+  on("error", function () { if (curId && au.getAttribute("src")) say("この曲は再生できませんでした。"); });
+  on("loadedmetadata", function () { $("pos").max = au.duration || 0; $("pos").disabled = false; $("td").textContent = fmt(au.duration); dialMarks(au.duration); });
+  on("timeupdate", function () { if (seeking) return; $("pos").value = au.currentTime; $("tc").textContent = fmt(au.currentTime); });
+}
+wire(auPlain);
 if ("mediaSession" in navigator) {
   var h = function (a, f) { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
   h("play", play); h("pause", function () { au.pause(); }); h("previoustrack", function () { step(-1); }); h("nexttrack", function () { step(1); });
@@ -1529,6 +1649,7 @@ $("fwd10").addEventListener("click", function () { skip(10); });
 $("pos").addEventListener("input", function () { seeking = true; $("tc").textContent = fmt(+$("pos").value); });
 $("pos").addEventListener("change", function () { seeking = false; au.currentTime = +$("pos").value; });
 $("importBtn").addEventListener("click", function () { importDlg(null); });
+$("eqBtn").addEventListener("click", eqDlg);
 $("newBtn").addEventListener("click", function () {
   if (view.tab === "list") return newList(null);
   nameDlg("新しいアルバム", "", function (v) { var a = makeAlbum(v); closeDlg(); view.open = { type: "album", id: a.id }; render(); toast("「" + v + "」を作りました。「曲を足す」から曲を入れます。"); });
@@ -1559,6 +1680,7 @@ async function loadMusic() {
 }
 
 tick();
+eqLoad(); eqApply();
 render();
 loadLaunch();
 loadMusic();
