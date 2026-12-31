@@ -1147,6 +1147,11 @@ function importDlg(albumId) {
     });
     box.appendChild(st);
     box.appendChild(el("p", { "class": "hint" }, "曲は、この端末の中だけに保存します。"));
+    if (albumId == null) {
+      box.appendChild(el("h3", null, "並びの控え"));
+      box.appendChild(el("p", { "class": "hint" }, "アルバムとプレイリストの並びを書き出して残したり、別の置き場へ移したりします。"));
+      row(box, btn("並びの書き出し・読み込み", "act", function () { if (!busy) shelfIoDlg(); }));
+    }
   });
 }
 
@@ -1250,6 +1255,144 @@ function shelfDlg(c) {
       row(box, btn("アルバムだけなくす（曲は残す）", "act danger", function () { sureDlg("アルバムをなくしますか？", "「" + o.name + "」の" + t.length + "曲は、「アルバムなし」に残ります。", function () { t.forEach(function (s) { s.album = ""; quiet(put("songs", s)); }); gone(); toast("アルバムをなくしました。"); }); }));
       row(box, btn("中の" + t.length + "曲ごと消す", "act danger", function () { sureDlg("曲ごと消しますか？", "「" + o.name + "」と中の" + t.length + "曲を、この端末の OVERTURE から消します。元のファイルは消えません。", function () { removeSongs(t); gone(); toast("アルバムを消しました。"); }); }));
     }
+  });
+}
+
+// --- 並びの控え（アルバムとプレイリスト）の書き出しと読み込み ---
+// 入れるのは、アルバムの名前・どの曲がどのアルバムか・プレイリストの名前と曲順だけ。曲のファイルも曲名も入れない。
+// 曲は id で見分ける（id はファイル名・大きさ・中身から決まるので、別の保存場所に同じ曲を入れ直しても同じになる）。
+// 形＝{ app, v, albums: [{ name, songs: [id] }], loose: [id]（アルバムなしの曲）, lists: [{ name, songs: [id] }] }
+function shelfOut() {
+  var ids = function (t) { return t.map(function (x) { return x.id; }); };
+  return {
+    app: "OVERTURE", v: 1,
+    albums: albums.map(function (a) { return { name: a.name, songs: ids(inAlbum(a.id)) }; }),
+    loose: ids(inAlbum("")),
+    lists: lists.map(function (l) { return { name: l.name, songs: l.songs.filter(songBy) }; })
+  };
+}
+// 読んだ控えを点検して、決まった形にそろえる。同じ名前は1つにまとめ、同じ曲が2度出てきたら先のほうを使う
+function cleanShelf(o) {
+  if (!o || typeof o !== "object" || !Array.isArray(o.albums) && !Array.isArray(o.lists)) return null;
+  var arr = function (a) { return Array.isArray(a) ? a : []; }, placed = new Set();
+  var ids = function (a, seen) { return arr(a).slice(0, 50000).filter(function (x) { if (typeof x !== "string" || !x || x.length > 200 || seen.has(x)) return false; seen.add(x); return true; }); };
+  var named = function (a, seenFor) {
+    var out = [];
+    arr(a).slice(0, 2000).forEach(function (x) {
+      var n = x && typeof x.name === "string" ? x.name.slice(0, 500) : "";
+      if (!n.trim()) return;
+      var got = ids(x.songs, seenFor()), same = out.find(function (y) { return y.name === n; });
+      if (same) got.forEach(function (id) { if (same.songs.indexOf(id) < 0) same.songs.push(id); }); else out.push({ name: n, songs: got });
+    });
+    return out;
+  };
+  var al = named(o.albums, function () { return placed; });
+  return { albums: al, loose: ids(o.loose, placed), lists: named(o.lists, function () { return new Set(); }) };
+}
+// 控えと今の中身を突き合わせて、何を書き足すかを決める。ここでは写しの上で計算するだけで、保存の中身も画面も変えない。
+// 決まり＝足すだけで、消さない。同じ名前のアルバムは同じ物として使う。控えにある曲は控えのアルバムへ移し、アルバムの中の曲順も控えの順にする。
+// 同じ名前のプレイリストは、今ある曲順を残して、足りない曲だけを足す。端末に無い曲は飛ばして、数だけ数える
+function shelfMerge(d) {
+  var A = albums.map(function (a) { return Object.assign({}, a); }), L = lists.map(function (l) { return Object.assign({}, l, { songs: l.songs.slice() }); });
+  var S = new Map(), miss = new Set(), hit = new Set(), now = Date.now(), n = { albums: 0, lists: 0, moved: 0, added: 0, found: 0, missing: 0 };
+  songs.forEach(function (s) { S.set(s.id, Object.assign({}, s)); });
+  var found = function (list) { return list.filter(function (id) { if (S.has(id)) { hit.add(id); return true; } miss.add(id); return false; }); };
+  // 並べ直し：今ついている順番の値（at）を、控えの順に付け直す。値を入れ替えるだけなので、ほかの曲との前後は大きく動かない
+  var reorder = function (objs) {
+    var at = objs.map(function (x) { return x.at; }).sort(function (a, b) { return a - b; });
+    objs.forEach(function (x, i) { if (i && !(at[i] > at[i - 1])) at[i] = at[i - 1] + 1; x.at = at[i]; });   // 同じ値が並んでいたら1ずつずらす＝開き直しても順が変わらないように
+  };
+  var groups = d.albums.map(function (x) {
+    var a = A.find(function (y) { return y.name === x.name; });
+    if (!a) { a = { id: newId("a"), name: x.name, at: now + A.length }; A.push(a); n.albums++; }
+    return [a, found(x.songs)];
+  });
+  groups.push([null, found(d.loose)]);
+  var real = function (id) { return A.some(function (a) { return a.id === id; }) ? id : ""; };
+  groups.forEach(function (g) {
+    var to = g[0] ? g[0].id : "", t = g[1].map(function (id) { return S.get(id); });
+    t.forEach(function (s) { if (real(s.album) !== to) { s.album = to; n.moved++; } });
+    reorder(t);
+  });
+  reorder(groups.filter(function (g) { return g[0]; }).map(function (g) { return g[0]; }));
+  var newLists = [], touched = [];
+  d.lists.forEach(function (x) {
+    var want = found(x.songs), l = L.find(function (y) { return y.name === x.name; });
+    if (!l) { l = { id: newId("p"), name: x.name, songs: want, at: now + L.length }; L.push(l); newLists.push(l); n.lists++; return; }
+    var cur = l.songs, add = want.filter(function (id) { return cur.indexOf(id) < 0; });
+    if (!add.length) return;
+    // 今ある曲がぜんぶ控えにあり、順番も控えと同じ（＝前に途中まで読んだ続き）なら、控えの順どおりに差し込む。そうでなければ後ろに足す
+    var follows = cur.every(function (id) { return want.indexOf(id) >= 0; }) && want.filter(function (id) { return cur.indexOf(id) >= 0; }).join("\n") === cur.join("\n");
+    l.songs = follows ? want : cur.concat(add);
+    touched.push(l); n.added += add.length;
+  });
+  n.found = hit.size; n.missing = miss.size;
+  // 書き込むもの＝変わった物だけ
+  var out = { n: n, songs: [], albums: [], lists: newLists.concat(touched) };
+  songs.forEach(function (s) { var c = S.get(s.id); if (c.album !== s.album || c.at !== s.at) out.songs.push(c); });
+  A.forEach(function (c) { var a = albumBy(c.id); if (!a || a.at !== c.at) out.albums.push(c); });
+  out.any = !!(out.songs.length + out.albums.length + out.lists.length);
+  return out;
+}
+// 決めた内容を書き込む。3つの棚を1回でまとめて書く＝途中で失敗したら、どれも書かれない。消す処理は呼ばない
+async function shelfApply(r) {
+  if (db) await new Promise(function (res, rej) {
+    var t = db.transaction(["songs", "albums", "lists"], "readwrite");
+    t.oncomplete = function () { res(); }; t.onerror = t.onabort = function () { rej(t.error || new Error("abort")); };
+    r.songs.forEach(function (x) { t.objectStore("songs").put(x); });
+    r.albums.forEach(function (x) { t.objectStore("albums").put(x); });
+    r.lists.forEach(function (x) { t.objectStore("lists").put(x); });
+  });
+  var byAt = function (a, b) { return a.at - b.at; };
+  r.songs.forEach(function (c) { var s = songBy(c.id); if (s) Object.assign(s, c); });
+  r.albums.forEach(function (c) { var a = albumBy(c.id); if (a) Object.assign(a, c); else albums.push(c); });
+  r.lists.forEach(function (c) { var l = listBy(c.id); if (l) Object.assign(l, c); else lists.push(c); });
+  songs.sort(byAt); albums.sort(byAt);
+}
+function shelfIoDlg() {
+  openDlg("並びの控え", function (box) {
+    var ta = el("textarea", { rows: "7", spellcheck: "false", autocapitalize: "off", "aria-label": "並びの控えの中身" }), err = el("p", { "class": "err", role: "status" }), plan = null;
+    ta.value = albums.length || lists.length ? JSON.stringify(shelfOut(), null, 1) : "";
+    box.appendChild(el("p", { "class": "hint" }, "いまのアルバムとプレイリストの並びです。コピーして、メモなどに残します。曲のファイルと曲名は入りません。"));
+    box.appendChild(ta);
+    box.appendChild(el("p", { "class": "hint" }, "読み込む時は、先に曲を入れ直してから、控えを貼って「読み込む前に確かめる」を押します。今ある曲・アルバム・プレイリストは消しません。"));
+    box.appendChild(err);
+    var go = btn("この内容で読み込む", "act main", async function () {
+      if (!plan) return;
+      var r = plan; plan = null; box.classList.add("busy");
+      try { await shelfApply(r); } catch (e) { box.classList.remove("busy"); go.hidden = true; err.textContent = "この端末に保存できませんでした。何も変えていません。"; return; }
+      box.classList.remove("busy");
+      keepStorage(); closeDlg(); view = { tab: view.tab === "list" ? "list" : "album", open: null }; render(); warm();
+      toast("並びを読み込みました。" + (r.n.missing ? "足りない曲が" + r.n.missing + "曲ありました。" : ""));
+    });
+    go.hidden = true;
+    var reset = function () { plan = null; go.hidden = true; };
+    ta.addEventListener("input", reset);
+    var fi = el("input", { type: "file", accept: ".json,.txt,application/json,text/plain", id: "shelfFile", "class": "filein" });
+    fi.addEventListener("change", async function () { if (fi.files[0]) { ta.value = await fi.files[0].text(); fi.value = ""; reset(); err.textContent = "ファイルを読みました。「読み込む前に確かめる」を押してください。"; } });
+    var pick = el("label", { "class": "act", "for": "shelfFile", tabindex: "0", role: "button" }, "ファイルから読む");
+    row(box, btn("コピーする", "act", async function () {
+      var done = false;
+      try { await navigator.clipboard.writeText(ta.value); done = true; } catch (e) { ta.focus(); ta.select(); try { done = document.execCommand("copy"); } catch (x) {} }
+      err.textContent = done ? "コピーしました。" : "コピーできませんでした。枠の中を長く押して、「すべてを選択」→「コピー」を選びます。";
+    }), pick, fi);
+    row(box, btn("読み込む前に確かめる", "act", function () {
+      var o = null, d; reset();
+      try { o = JSON.parse(ta.value); } catch (e) {}
+      d = cleanShelf(o);
+      if (!d) { err.textContent = o && Array.isArray(o.groups) ? "これは登録（ボタン）の控えです。ランチャーの「編集」から読み込みます。" : "読み取れませんでした。書き出した文字をそのまま貼ってください。"; return; }
+      var r = shelfMerge(d), n = r.n, t = [];
+      t.push("控えの曲のうち、この端末にある曲は" + n.found + "曲、足りない曲は" + n.missing + "曲です。");
+      if (n.missing) t.push("足りない曲は飛ばします。");
+      if (n.albums) t.push("アルバムを" + n.albums + "個足します。");
+      if (n.lists) t.push("プレイリストを" + n.lists + "個足します。");
+      if (n.moved) t.push(n.moved + "曲を、控えのアルバムへ移します。");
+      if (n.added) t.push("今あるプレイリストに" + n.added + "曲足します。");
+      if (r.any && !(n.albums + n.lists + n.moved + n.added)) t.push("並ぶ順を、控えの順に直します。");
+      if (!r.any) t.push("いまの並びは控えと同じなので、変える所はありません。");
+      err.textContent = t.join("");
+      if (r.any) { plan = r; go.hidden = false; }
+    }), go, btn("やめる", "act", closeDlg));
   });
 }
 
