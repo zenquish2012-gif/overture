@@ -10,16 +10,18 @@
 <meta name="apple-mobile-web-app-title" content="OVERTURE">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
+<link rel="preload" as="image" type="image/webp" href="bg.webp">
 <style>
 /* 配置の考え方＝1台のオーディオ機器。幅800px以上（折りたたみ端末を開いた時）は左にランチャー・右にデッキ。
    それより狭い時（閉じた時）はランチャーだけを出し、下に再生の帯。帯を押すとデッキが下からせり上がる。
    色と質感＝つや消しの黒。光は上から1つだけ。黒の上では影が見えないので、立体は「上の縁の明るい線」で出す。
+   背景＝横に細い磨き筋が入った黒い金属の絵（bg.webp）。この絵は Google の Gemini（画像を作る AI）で作った。
    色（橙）は、機械の中で光る所だけ＝ランプ・時計・曲の表示窓・選局の針・鳴っている間の再生ボタン。 */
 :root {
   color-scheme: dark;
   --body: #111111;
-  --panel-top: #212121;
-  --panel-bottom: #1a1a1a;
+  --tex: url("bg.webp");    /* 背景の絵 */
+  --smoke: linear-gradient(#00000085, #00000038);   /* 前面の板：絵が透ける暗い板。絵の上のほうは明るいので、上ほど濃くして字を読めるようにする */
   --ink: #ededed;
   --sub: #a8a8a8;
   --cap-top: #343434;
@@ -46,10 +48,12 @@ body {
   margin: 0;
   font: 16px/1.5 var(--font);
   color: var(--ink);
-  background: var(--body);
+  background: none;
   -webkit-tap-highlight-color: transparent;
   overflow-x: clip;
 }
+/* 背景の絵：画面に固定し、真ん中を合わせて敷く（ホーム画面の壁紙と同じ切り取り方）。絵が届くまでは、html の黒が見える */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--tex) 50% 50% / cover no-repeat; }
 main {
   max-width: 1180px;
   margin: 0 auto;
@@ -76,12 +80,12 @@ button, .key, .top, .panel h2, .times { -webkit-user-select: none; user-select: 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .plate {
   flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px;
-  font: 600 15px/1 var(--mono); letter-spacing: .16em; color: #d2d2d2; text-shadow: var(--engrave);
+  font: 600 15px/1 var(--mono); letter-spacing: .16em; color: #ffffff; text-shadow: 0 1px 2px #000c;   /* 絵の明るい所に直接のるので、彫った字にせず白くする */
 }
 .plate svg { flex: none; display: block; }
 /* 版の番号：名前の下に彫る。段も幅も増やさない（名前の板の高さ44pxの中に収める） */
 .plate .pn { display: flex; flex-direction: column; gap: 4px; }
-.plate .ver { font: 500 12px/1 var(--mono); letter-spacing: .1em; color: var(--sub); }
+.plate .ver { font: 500 12px/1 var(--mono); letter-spacing: .1em; color: #f6f6f6; }
 /* 日付と時刻：オーディオ機器の表示窓 */
 .clock {
   flex: none; display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 6px 14px; border-radius: 6px;
@@ -106,7 +110,7 @@ button, .key, .top, .panel h2, .times { -webkit-user-select: none; user-select: 
 
 /* 前面の板（ランチャーもデッキも同じ板に載る） */
 .panel {
-  background: linear-gradient(var(--panel-top), var(--panel-bottom));
+  background: var(--smoke);
   color: var(--ink);
   border-radius: 12px;
   padding: 10px 12px 14px; box-shadow: inset 0 1px 0 #ffffff33, inset 0 0 0 1px #2f2f2f, 0 0 0 1px #000;
@@ -294,7 +298,7 @@ ol#list li.cur .line b { font-weight: 600; }
 .bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 3;
   padding: 7px max(12px, var(--sr)) calc(9px + var(--sb)) max(12px, var(--sl));
-  background: linear-gradient(#272727, #1c1c1c);
+  background: linear-gradient(#0000006b, #0000006b), var(--tex) 50% 78% / cover no-repeat;
   box-shadow: inset 0 1px 0 #ffffff40, 0 -1px 0 #000, 0 -10px 20px #000a; color: var(--ink);
   display: flex; align-items: center; gap: 8px;
 }
@@ -335,6 +339,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
   .deck {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
     border-radius: 14px 14px 0 0; padding: 14px max(14px, var(--sr)) calc(16px + var(--sb)) max(14px, var(--sl));
+    background: var(--smoke), var(--tex) 50% 50% / cover no-repeat;   /* 下のランチャーが透けないように、絵も自分で持つ */
     transform: translateY(105%); transition: transform .22s ease; visibility: hidden;
   }
   body.sheet .deck { transform: none; visibility: visible; }
@@ -357,7 +362,7 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
 <body>
 <main>
   <div class="top">
-    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 4</small></span></span>
+    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 5</small></span></span>
     <time class="clock" id="clock"><span class="d" id="clockD"></span><span class="h" id="clockH"></span></time>
   </div>
 
