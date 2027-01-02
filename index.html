@@ -587,12 +587,21 @@ body.editing .side { display: none; }
 /* 登録がまだ1つもない時：左側の物は出さず、案内と「＋ 追加」だけを上から並べる */
 .launcher:has(#noKeys:not([hidden])) .side { display: none; }
 body:not(.editing) .page > .launcher:has(#noKeys:not([hidden])) { display: flex; align-items: stretch; gap: 10px; }
+/* ==== 下のつまみを、画面の下の端から離す ====
+   下の端は、iPhone が「横になぞるとアプリが切り替わる」操作に使う。近いと、つまみより先にそちらが動くので、--lift の分だけ上げる */
+:root { --lift: 28px; }
+.pager { margin-bottom: var(--lift); }
+.mesh { bottom: calc(var(--bar-h) + var(--sb) + var(--lift)); }
+#toast { bottom: calc(var(--bar-h) + 24px + var(--sb) + var(--lift)); }   /* 短い知らせを、つまみに重ねない */
+/* つまみを上げた分だけ低くなる。Safari で開いた低い画面では、点の間を詰めて、ボタンに重ならないようにする */
+@media (max-width: 799px) { @container (max-height: 124px) { .cal { --cell: 18px; } } }
+/* ==== 下のつまみを離す ここまで ==== */
 </style>
 </head>
 <body>
 <main>
   <div class="top">
-    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 6</small></span></span>
+    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 7</small></span></span>
     <time class="clock" id="clock"><span class="d" id="clockD"></span><span class="h" id="clockH"></span></time>
   </div>
 
