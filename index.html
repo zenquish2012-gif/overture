@@ -12,8 +12,9 @@
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="preload" as="image" type="image/webp" href="bg.webp">
 <style>
-/* 配置の考え方＝1台のオーディオ機器。幅800px以上（折りたたみ端末を開いた時）は左にランチャー・右にデッキ。
-   それより狭い時（閉じた時）はランチャーだけを出し、下に再生の帯。帯を押すとデッキが下からせり上がる。
+/* 配置の考え方＝1台のオーディオ機器。画面は2枚（ランチャー・音楽）で、横のスライドか、下のつまみで行き来する。
+   幅800px以上（折りたたみ端末を開いた時）は、どちらの画面も左右に分ける＝ランチャーは左に点と小さなランチャー・右にボタン／音楽は左に再生・右に曲の棚。
+   それより狭い時（閉じた時）は1列。曲の棚は、曲名の窓を押すと重なって開く。
    色と質感＝つや消しの黒。光は上から1つだけ。黒の上では影が見えないので、立体は「上の縁の明るい線」で出す。
    背景＝横に細い磨き筋が入った黒い金属の絵（bg.webp）。この絵は Google の Gemini（画像を作る AI）で作った。
    色（橙）は、機械の中で光る所だけ＝ランプ・時計・曲の表示窓・選局の針・鳴っている間の再生ボタン。 */
@@ -357,35 +358,275 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
   .eqbtn { order: 1; }
   .mesh { top: 118px; bottom: calc(var(--sb) + 16px); }
 }
+/* ==== 減らした形 ==== */
+/* 画面の高さいっぱいに、左はボタンだけ・右は再生だけ。見出しと操作ボタンは、編集に入った時だけ出す */
+main { min-height: 100dvh; }
+.unit { flex: 1; }
+.launcher, .deck { padding: 12px; }
+#groups { display: flex; flex-direction: column; flex: 1; position: relative; }
+/* ボタンは4列の正方形。画面いっぱいには伸ばさず、上下に空きを残す（いちばん下の段も、下へ引く分の空きが要る） */
+#groups.pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: center; gap: 12px; }
+#groups.pads > .pad { aspect-ratio: 1 / 1.08; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* ボタン1つ分。.pad＝穴（動かない）、.cap＝見えているボタン（沈む・引かれる） */
+.pad { position: relative; padding: 0 0 7px; border-radius: 12px; width: 100%; -webkit-user-drag: none; touch-action: manipulation; }
+.pad .cap { --h: 6px; border-radius: 12px; min-height: 0; padding: 5px 3px 13px; }   /* 下を広く空けて、橙の点が名前に重ならないようにする */
+.pad .nm { flex-direction: column; gap: 7px; }
+.pad .nm b, .icons .pad .nm b { font-size: 14px; text-align: center; letter-spacing: -.02em; }
+.pad.down .cap, .pad.on .cap { transform: translateY(6px); }
+/* ランプは、ついた時だけ見える */
+.pad .cap::after { background: none; box-shadow: none; }
+/* アイコンは、ふだん灰色（赤い絵も白い絵も見えるように、先に明暗の差を縮めてから色を抜く）。押した瞬間だけ元の色が点き、離すとゆっくり消える */
+.pad .ic { width: 28px; height: 28px; filter: contrast(.68) brightness(1.2) grayscale(1); transition: filter .7s ease-out; }
+.pad.down .ic, .pad.pulling .ic { filter: none; transition-duration: .04s; }
+/* 下へ引けるボタン：下の縁に橙の点。引くと穴の底が見え、名前が2つ目に替わり、離すと開く所まで来ると橙に光る */
+.pad.has2 { touch-action: pan-x; }
+.pad.has2 .cap::before { content: ""; position: absolute; left: 50%; bottom: 7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--glow); }
+.pad.has2::before { content: ""; position: absolute; inset: 1px 1px 7px; border-radius: 12px; background: #080808; box-shadow: inset 0 3px 10px #000; opacity: 0; }
+.pad.pulling { z-index: 3; }
+.pad.pulling::before { opacity: 1; }
+.pad.pulling .cap { transition: background .1s; transform: translateY(var(--d, 0px)) scaleY(var(--s, 1)); transform-origin: 50% 0; }
+.pad .nm.two { display: none; }
+.pad.second .nm.one { display: none; }
+.pad.second .nm.two { display: flex; }
+.pad.armed .cap { color: #1a1206; background: linear-gradient(#ffab4d, #ff9a2e); box-shadow: inset 0 1px 0 #ffe0b5, 0 0 0 1px #5d3205, 0 0 22px #ff9a2e73; }
+.pad.armed .cap::before { background: #5d3205; }
+/* 引いて離すと、2つ目の名前が光ったまま止まる（.latched）。押すと少し沈む */
+.pad.latched .cap { transition: transform .22s cubic-bezier(.25, 1.9, .5, 1), background .1s; }
+.pad.latched.down .cap { transform: translateY(calc(var(--d, 0px) + 5px)); transition-duration: .05s; }
+.pad.pulling .cap::after { display: none; }
+/* フォルダ：回るつまみ。押すと回って、上に中身が開く */
+.knob .cap { background: none; box-shadow: none; gap: 9px; padding: 0 3px; transform: none !important; }
+.knob .dialk {
+  position: relative; display: block; width: min(68px, 62%); aspect-ratio: 1; border-radius: 50%; background: linear-gradient(var(--cap-top), var(--cap-bottom));
+  box-shadow: inset 0 1px 0 var(--lit-edge), inset 0 0 0 1px var(--edge), 0 5px 0 var(--front), 0 6px 0 var(--rim); transition: transform .12s;
+}
+.knob.down .dialk { transform: translateY(3px); }
+.knob .dialk i { position: absolute; inset: 0; transform: rotate(-45deg); transition: transform .42s cubic-bezier(.3, 1.9, .5, 1); }
+.knob .dialk i::after { content: ""; position: absolute; left: 50%; top: 9px; width: 4px; height: 13px; margin-left: -2px; border-radius: 2px; background: var(--glow); }
+.knob.open .dialk i { transform: rotate(90deg); }
+.knob.open b, .knob.on b { color: #ffd9ab; }
+.pop {
+  position: absolute; z-index: 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 92px; gap: 10px; padding: 12px; border-radius: 14px;
+  background: #161616; box-shadow: inset 0 1px 0 #ffffff33, inset 0 0 0 1px #3a3a3a, 0 18px 44px #000; transform-origin: 84% 100%; animation: pop .2s cubic-bezier(.25, 1.5, .5, 1);
+}
+@keyframes pop { from { opacity: 0; transform: scale(.82) translateY(14px); } }
+/* 再生の側：曲名の窓を大きくし、窓ごと押せるようにする。押すと棚が開く */
+.deck .well { flex: 1 1 auto; display: flex; flex-direction: column; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: box-shadow .2s; }
+.well.down { box-shadow: 0 0 0 1px #000, 0 0 0 2px #8a5a20, 0 3px 0 0 #ffffff1f, inset 0 0 26px #ff9a2e26; }
+.well .now-title { flex: 1; }
+.well-foot { display: flex; align-items: flex-end; gap: 12px; }
+.well-foot > :first-child { flex: 1; }
+.well-foot .go { flex: none; font: 500 12px/24px var(--font); color: #d8944a; }
+.deck .transport button { height: 56px; }
+#msg:empty { display: none; }
+.shelf { visibility: hidden; opacity: 0; transition: opacity .16s, visibility .16s; }
+body.shelf-on .shelf { visibility: visible; opacity: 1; }
+@media (max-width: 799px) {
+  .pad .cap { padding: 4px 2px 9px; }
+  .pad .nm { gap: 5px; }
+  .pad .nm b, .icons .pad .nm b { font-size: 13px; line-height: 1.2; }
+  .pad .ic { width: 25px; height: 25px; }
+  .pad.has2 .cap::before { bottom: 4px; }
+  .knob .cap { gap: 8px; padding: 0 2px; }
+  .deck { padding: 14px max(14px, var(--sr)) calc(16px + var(--sb)) max(14px, var(--sl)); }
+  .deck .now-title { min-height: 76px; }
+  .shelf {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: 92dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 14px 14px 0 0;
+    padding: 14px max(14px, var(--sr)) calc(16px + var(--sb)) max(14px, var(--sl)); background: var(--smoke), var(--tex) 50% 50% / cover no-repeat;
+  }
+  body:not(.sheet) .shelf { visibility: hidden; opacity: 0; }
+}
+@media (min-width: 800px) {
+  /* 棚は、再生の板と同じ場所に重ねる。棚を出している間は、再生の板を消す。棚が長い時は、棚の中だけを送る */
+  .unit { align-items: stretch; grid-template-rows: minmax(0, 1fr); height: calc(100dvh - 66px - max(12px, var(--st)) - max(16px, var(--sb))); min-height: 420px; flex: none; }
+  body.editing .unit { height: auto; }
+  .launcher { grid-column: 1; grid-row: 1; }
+  .deck, .shelf { grid-column: 2; grid-row: 1; }
+  .deck { transition: opacity .16s, visibility .16s; }
+  body.shelf-on .deck { visibility: hidden; opacity: 0; }
+  .shelf { overflow-y: auto; overscroll-behavior: contain; }
+  .deck .deck-head { display: none; }
+  .shelf .closebtn { display: block; }
+  #title { font-size: 28px; line-height: 38px; }
+  .deck .transport button { height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) { .pad .ic, .knob .dialk, .knob .dialk i, .shelf { transition: none !important; } .pop { animation: none; } }
+/* ==== 減らした形 ここまで ==== */
+/* ==== 画面を2枚に分ける ====
+   横に2枚並べ、指のスライドで行き来する。左＝ランチャー・右＝音楽プレーヤー。上の名前と時計、右端の網は動かない */
+:root { --bar-h: 40px; }   /* 下の、画面の位置を示すランプの段 */
+main { max-width: none; height: max(100dvh, 470px); padding: max(12px, var(--st)) 0 var(--sb); }
+.top { padding: 0 max(16px, var(--sr)) 0 max(16px, var(--sl)); }
+.pages { flex: 1 1 0; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pages::-webkit-scrollbar { display: none; }
+.page { position: relative; flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 1px max(16px, var(--sr)) 1px max(16px, var(--sl)); }
+.page > .panel { grid-area: 1 / 1; }
+/* ボタンは、開いた時も閉じた時と同じ並び。広い画面でも大きくしない */
+#groups.pads { width: 100%; max-width: 430px; margin: 0 auto; }
+/* 再生と棚は、同じ場所に重ねる */
+.pages .deck, .pages .shelf { position: static; transform: none; max-height: none; height: auto; border-radius: 12px; padding: 12px; background: var(--smoke); transition: opacity .16s, visibility .16s; }
+.pages .deck { visibility: visible; }
+.pages .deck .deck-head { display: none; }
+.pages .shelf { visibility: hidden; opacity: 0; overflow-y: auto; overscroll-behavior: contain; }
+body.shelf-on .pages .deck { visibility: hidden; opacity: 0; }
+body.shelf-on .pages .shelf { visibility: visible; opacity: 1; }
+.pages .deck .transport button { height: 72px; }
+.dial input[type=range] { touch-action: none; }   /* 目盛りをなぞる時は、画面を動かさない */
+/* 画面の位置を示すランプ。押しても移れる */
+.pager { flex: none; display: flex; justify-content: center; height: var(--bar-h); margin: -10px var(--sr) 0 var(--sl); }
+.pager button { width: 52px; height: var(--bar-h); display: grid; place-items: center; padding: 0; }
+.pager i { width: 22px; height: 5px; border-radius: 3px; background: #0c0c0c; box-shadow: inset 0 1px 2px #000, 0 1px 0 #ffffff2e; transition: background .2s, box-shadow .2s; }
+.pager button[aria-current=true] i { background: linear-gradient(#ffbe74, var(--glow)); box-shadow: 0 0 0 1px #5d3205, 0 0 10px 2px #ff9a2e80; }
+.pager button.down { transform: none; }
+.mesh { bottom: calc(var(--bar-h) + var(--sb)); }
+.bar, .scrim { display: none; }   /* 下の再生の帯は、この形では出さない（部品は残してある） */
+/* 編集の間は、ランチャーの画面だけにする（縦に長くなるので、画面ごと送る） */
+body.editing main { height: auto; min-height: 100dvh; padding-bottom: calc(20px + var(--sb)); }
+body.editing .pages { flex: 1 0 auto; overflow: visible; }
+body.editing .page { height: auto; }
+body.editing .page + .page, body.editing .pager { display: none; }
+/* ==== 画面を2枚に分ける ここまで ==== */
+/* ==== 点のカレンダーと、画面を移る時の動き ==== */
+:root { --bar-h: 44px; --cell: 22px; --lit: 0; }
+.launcher { gap: 0; }
+body.editing .launcher { gap: 10px; }
+/* ボタンは下へ寄せ、下へ引く分の空きを残す。上の空いた所に点を置く */
+#groups.pads { flex: none; align-content: start; margin-bottom: 26px; }
+.cal { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(7, var(--cell)); grid-auto-rows: var(--cell); place-content: center; }
+body.editing .cal { display: none; }
+/* 点：今月の日＝灯っている点／今日＝橙／ほかの月＝網と同じ、灯っていない穴 */
+.cal i { width: 8px; height: 8px; margin: auto; border-radius: 50%; background: #0b0b0b; box-shadow: 0 1px 0 #ffffff2e; }
+.cal i.in { background: #cdcdcd; box-shadow: 0 1px 2px #000; }
+.cal i.now { background: var(--glow); box-shadow: 0 0 0 1px #5d3205, 0 0 9px 2px #ff9a2e8c; }
+/* 下のフェーダー：画面の送りと同じだけ動く。つまんで動かしても移れる */
+.pager { align-items: center; }
+.pager button { width: 48px; color: #8c8c8c; transition: color .2s; }
+.pager button[aria-current=true] { color: var(--glow-soft); }
+.fader { position: relative; width: 150px; height: var(--bar-h); touch-action: none; cursor: grab; }
+.fader::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: #060606; box-shadow: inset 0 1px 2px #000, 0 1px 0 #ffffff2e; }
+.fader i { position: absolute; left: 0; top: 50%; width: 34px; height: 20px; margin-top: -11px; border-radius: 5px; background: linear-gradient(#4a4a4a, #2a2a2a); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #151515, 0 3px 0 #0b0b0b, 0 4px 5px #000a; }
+.fader i::after { content: ""; position: absolute; left: 16px; top: 3px; bottom: 3px; width: 2px; border-radius: 1px; background: var(--glow); }
+.knob .dialk i { transform: rotate(calc(-45deg + var(--turn, 0deg))); }
+body.moving .knob .dialk i { transition: none; }
+/* 音楽の画面に着くにつれて、窓の字が灯る */
+.pages .now-top, .pages .now-title, .pages .well-foot { opacity: calc(.2 + .8 * var(--lit)); }
+/* 開いた時は、左に大きな点・右にボタン。Safari で開くと上のアドレス欄の分だけ低くなるので、縦に積まない */
+@media (min-width: 800px) {
+  :root { --cell: 40px; }
+  body:not(.editing) .page > .launcher { display: grid; grid-template-columns: minmax(0, 1fr) 430px; grid-template-rows: minmax(0, 1fr); column-gap: 24px; align-items: center; }
+  #groups.pads { margin: 0; }
+  .launcher .hint { grid-column: 1 / -1; }
+  .cal i { width: 13px; height: 13px; }
+}
+/* ==== 点のカレンダー ここまで ==== */
+/* ==== 開いた時の左側：予定を開く点・音のパッド・ショートカットのスイッチ ==== */
+.side { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.calgo, .four { display: none; }   /* 閉じた時は、点だけ */
+body.editing .side { display: none; }
+@media (max-width: 799px) { .cal { pointer-events: none; } }
+@media (min-width: 800px) {
+  :root { --cell: clamp(28px, calc((100dvh - 385px) / 6), 40px); }
+  .side { height: 100%; justify-content: center; gap: 12px; }
+  .cal { flex: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  .cal i.chosen { outline: 2px solid var(--glow); outline-offset: 3px; }
+  .calgo {
+    align-self: center; display: flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: 600; color: var(--glow-soft);
+    background: var(--window); box-shadow: inset 0 0 0 1px #2e2e2e, inset 0 3px 8px #000, 0 1px 0 #ffffff24; -webkit-touch-callout: none;
+  }
+  .calgo:active { box-shadow: inset 0 0 0 1px #8a5a20, inset 0 0 18px #ff9a2e33, 0 1px 0 #ffffff24; }
+  .four { width: 100%; max-width: 372px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+}
+/* 音のパッド：鳴っている物だけ青（棚で選ぶ時と同じ色） */
+.snd .cap { min-height: 50px; padding: 5px 6px; border-radius: 8px; }
+.snd b { font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; word-break: normal; }
+.snd.none .cap, .sw.none { color: #9a9a9a; }
+/* ランプは、右上だと名前に重なるので、下の縁の細い光にする（鳴っている時だけ見える） */
+.key.snd .cap::after { top: auto; right: auto; left: 50%; bottom: 3px; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: none; box-shadow: none; }
+.key.snd.down .cap, .key.snd.on .cap { color: #8ecbff; box-shadow: inset 0 3px 6px #000, inset 0 0 0 1px #2c6596, 0 1px 0 var(--rim); }
+.key.snd.on .cap::after { background: #8ecbff; box-shadow: 0 0 9px 2px #3ea6ffa6; }
+/* スイッチ：はね返る形。押すと上がって灯り、自分で戻る（今オンかオフかは分からないので、上がったままにしない） */
+.sw { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; text-decoration: none; color: var(--ink); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.sw .slot { position: relative; width: 26px; height: 40px; border-radius: 13px; background: #070707; box-shadow: inset 0 2px 5px #000, 0 0 0 1px #3a3a3a, 0 1px 0 1px #ffffff1f; }
+.sw .slot::after { content: ""; position: absolute; left: 3px; bottom: 3px; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(#6a6a6a, #333); box-shadow: inset 0 1px 0 #ffffff66, 0 2px 3px #000; transition: transform .24s cubic-bezier(.25, 1.9, .5, 1), background .2s; }
+.sw.up .slot::after { transform: translateY(-14px); background: linear-gradient(#ffc27a, var(--glow)); box-shadow: inset 0 1px 0 #ffe7c6, 0 0 12px 3px #ff9a2e73; transition-duration: .06s; }
+.sw b { max-width: 100%; font-size: 12px; line-height: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .sw .slot::after { transition: none; } }
+/* ==== 開いた時の左側 ここまで ==== */
+/* ==== 開いた時の音楽の画面：左に再生・右に曲の棚 ====
+   閉じた時は今までどおり、曲名の窓を押すと棚が重なって開く */
+@media (min-width: 800px) {
+  .music { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
+  .music > .shelf { grid-column: 2; }
+  body .pages .music > .deck, body .pages .music > .shelf { visibility: visible; opacity: 1; }
+  /* 棚は、上の操作を止めたまま、一覧だけを送る。横のスライドは画面の切り替えに渡す */
+  .pages .music > .shelf { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 0 8px; overflow: clip; overscroll-behavior: auto; }
+  .music .modes { grid-area: 1 / 1 / auto / -1; margin-bottom: 14px; }
+  .music .shelf .acts { grid-area: 2 / 1; flex-wrap: nowrap; margin-bottom: 14px; }
+  .music .shelf .deck-head { grid-area: 2 / 2; margin-bottom: 14px; }
+  .music .shelf .closebtn { display: none; }
+  .music .shelf .act { padding: 6px 12px; white-space: nowrap; }
+  .music .shelftop { grid-area: 3 / 1 / auto / -1; margin-bottom: 12px; }
+  .music #list { grid-area: 4 / 1 / auto / -1; overflow: hidden auto; overscroll-behavior-y: contain; align-content: start; }
+  .music #list > li { flex: none; }
+  .music #empty { grid-area: 4 / 1 / auto / -1; }
+}
+/* ==== 開いた時の音楽の画面 ここまで ==== */
+/* ==== ボタンが多い時（12個＝3段まではそのまま） ====
+   閉じた時は、点を置く高さが残らなければ点を出さない。それでも入りきらない分は、ボタンの所だけを上下に送る */
+#groups.pads:has(> .pad:nth-child(13)) { min-height: 0; overflow: hidden auto; overscroll-behavior-y: contain; scrollbar-width: none; }
+#groups.pads:has(> .pad:nth-child(13))::-webkit-scrollbar { display: none; }
+.pad .nm b { max-width: 100%; }   /* 長い名前を、ボタンの外へはみ出させない */
+@media (max-width: 799px) {
+  #groups.pads:has(> .pad:nth-child(13)) { flex: 0 1 auto; }
+  .side { container-type: size; }
+  @container (max-height: 104px) { .cal { display: none; } }
+}
+@media (min-width: 800px) { #groups.pads:has(> .pad:nth-child(13)) { max-height: 100%; } }
+/* ==== ボタンが多い時 ここまで ==== */
+/* 登録がまだ1つもない時：左側の物は出さず、案内と「＋ 追加」だけを上から並べる */
+.launcher:has(#noKeys:not([hidden])) .side { display: none; }
+body:not(.editing) .page > .launcher:has(#noKeys:not([hidden])) { display: flex; align-items: stretch; gap: 10px; }
 </style>
 </head>
 <body>
 <main>
   <div class="top">
-    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 5</small></span></span>
+    <span class="plate"><svg width="30" height="30" viewBox="40 40 944 944" aria-hidden="true"><path d="M512 276L512 68M558 280L596 87M602 294L668 135M643 316L722 197M679 345L762 262M708 381L795 323M730 422L828 381M744 466L864 442M748 512L894 512M744 558L909 591M730 602L898 672M708 643L860 744M679 679L798 798M643 708L725 831M602 730L650 846M558 744L579 850M512 748L512 851M466 744L445 850M422 730L374 846M381 708L299 831M345 679L226 798M316 643L164 744M294 602L126 672M280 558L115 591M276 512L130 512M280 466L160 442M294 422L196 381M316 381L229 323M345 345L262 262M381 316L302 197M422 294L356 135M466 280L428 87" stroke="#ffb45e" stroke-width="34" stroke-linecap="round"/><circle cx="512" cy="512" r="104" fill="#ff9a2e"/></svg><span class="pn">OVERTURE<small class="ver">VER 6</small></span></span>
     <time class="clock" id="clock"><span class="d" id="clockD"></span><span class="h" id="clockH"></span></time>
   </div>
 
-  <div class="unit">
+  <div class="pages" id="pages">
+    <div class="page">
     <section class="panel launcher" aria-labelledby="h-launch">
-      <div class="panel-head">
-        <h2 id="h-launch">LAUNCHER</h2>
+      <h2 class="sr" id="h-launch">LAUNCHER</h2>
+      <div class="panel-head" id="editHead" hidden>
+        <h2 id="editTitle">編集</h2>
         <button type="button" class="act" id="addBtn">＋ 追加</button>
         <button type="button" class="act" id="editBtn" aria-pressed="false">編集</button>
       </div>
-      <p class="hint" id="editHint" hidden>直したいボタンを押します。分け方の名前を押すと、名前と並びを直せます。</p>
+      <p class="hint" id="editHint" hidden>直したいボタンを押します。分け方の名前を押すと、名前・並び・フォルダにするかを直せます。</p>
+      <div class="side" id="side">
+        <div class="cal" id="cal" role="img"></div>
+        <a class="calgo" id="calGo" draggable="false"></a>
+        <div class="four" id="sound" role="group" aria-label="音のパッド"></div>
+        <div class="four" id="flick" role="group" aria-label="ショートカットのスイッチ"></div>
+      </div>
       <div id="groups"></div>
       <p class="hint" id="noKeys" hidden>まだボタンがありません。「＋ 追加」で足すか、別の端末で書き出した登録を読み込みます。</p>
       <div class="acts" id="ioRow" hidden><button type="button" class="act" id="ioBtn">登録の書き出し・読み込み</button></div>
     </section>
 
+    </div>
+    <div class="page music">
     <section class="panel deck" id="deck" aria-labelledby="h-deck">
-      <div class="deck-head"><button type="button" class="eqbtn" id="eqBtn" aria-pressed="false">イコライザー</button><h2 id="h-deck">DECK</h2><button type="button" class="closebtn" id="closeBtn">閉じる</button></div>
-      <div class="well" id="well">
+      <h2 class="sr" id="h-deck">DECK</h2>
+      <div class="deck-head"><button type="button" class="closebtn" id="closeBtn">閉じる</button></div>
+      <div class="well" id="well" role="button" tabindex="0" aria-label="曲の棚を開く">
         <p class="now-top"><span id="nowFrom"></span><span id="nowAt"></span></p>
         <div class="now-title"><p id="title">曲が入っていません</p></div>
-        <dl class="now-info" id="nowInfo" hidden><dt>ARTIST</dt><dd id="artist"></dd><dt>ALBUM</dt><dd id="album"></dd></dl>
-        <p id="sub">「曲を入れる」から、フォルダか曲を選びます</p>
+        <div class="well-foot"><div><dl class="now-info" id="nowInfo" hidden><dt>ARTIST</dt><dd id="artist"></dd><dt>ALBUM</dt><dd id="album"></dd></dl>
+        <p id="sub">ここを押すと、曲の棚が開きます</p></div><span class="go" id="go" aria-hidden="true">棚 ›</span></div>
       </div>
       <div>
         <div class="dial"><svg class="scale" id="scale" aria-hidden="true"></svg><span class="n" id="n1"></span><span class="n" id="n2"></span><span class="n" id="n3"></span><input id="pos" type="range" min="0" max="0" step="0.1" value="0" aria-label="再生位置" disabled></div>
@@ -399,21 +640,24 @@ button:not(.key).down::before, .act.down::before { content: ""; position: absolu
         <button type="button" id="next" disabled>次の曲</button>
       </div>
       <p id="msg" role="status"></p>
-      <div class="shelf-head">
-        <h2>LIBRARY</h2>
-        <button type="button" class="act" id="newBtn">＋ アルバム</button>
-        <button type="button" class="pick" id="importBtn">曲を入れる</button>
-      </div>
+    </section>
+
+    <section class="panel shelf" id="shelf" aria-labelledby="h-shelf">
+      <h2 class="sr" id="h-shelf">LIBRARY</h2>
+      <div class="deck-head"><button type="button" class="eqbtn" id="eqBtn" aria-pressed="false">イコライザー</button><button type="button" class="closebtn" id="shelfClose">閉じる</button></div>
       <div class="modes" id="tabs" role="group" aria-label="棚を選ぶ">
         <button type="button" data-tab="album">アルバム</button>
         <button type="button" data-tab="list">プレイリスト</button>
         <button type="button" data-tab="all">全曲</button>
       </div>
+      <div class="acts"><button type="button" class="act" id="newBtn">＋ アルバム</button><button type="button" class="act" id="importBtn">曲を入れる</button></div>
       <div class="shelftop" id="shelfTop"></div>
       <ol id="list"></ol>
       <p class="empty" id="empty"></p>
     </section>
+    </div>
   </div>
+  <nav class="pager" id="pager" aria-label="画面の切り替え"><button type="button" aria-label="ランチャーの画面"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M2 2h6v6H2zM10 2h6v6h-6zM2 10h6v6H2zM10 10h6v6h-6z"/></svg></button><div class="fader" id="fader" aria-hidden="true"><i id="faderKnob"></i></div><button type="button" aria-label="音楽プレーヤーの画面"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M6 3l10-2v11.5a2.5 2.5 0 1 1-2-2.45V5.2L8 6.4v8.1a2.5 2.5 0 1 1-2-2.45z"/></svg></button></nav>
 </main>
 
 <div class="scrim" id="scrim"></div>
@@ -532,9 +776,13 @@ function cleanLaunch(o) {
       if (!url || !name) { dropped++; return; }
       var one = { name: name, url: url, kind: ["site", "app", "shortcut"].indexOf(x.kind) >= 0 ? x.kind : "app" }, ic = cleanIcon(x.icon);
       if (ic) one.icon = ic;
+      if (x.pull === true) one.pull = true;
       items.push(one);
     });
-    if (items.length) out.groups.push({ name: String(g.name || "分け方なし").trim().slice(0, 60) || "分け方なし", items: items });
+    if (!items.length) return;
+    var made = { name: String(g.name || "分け方なし").trim().slice(0, 60) || "分け方なし", items: items };
+    if (g.folder === true) made.folder = true;
+    out.groups.push(made);
   });
   return { data: out, dropped: dropped };
 }
@@ -562,27 +810,84 @@ function putIcons(o) {
 }
 function keepStorage() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
 
+// 分け方1つの中を、ボタンの単位に組む。[{ at: 場所, it: 表, two: 下へ引くと開く方 }]。
+// 引く相手がいない印（先頭・相手に2つ目がもうある・フォルダの中）は、ふつうのボタンとして扱う
+function units(g) {
+  var out = [];
+  g.items.forEach(function (it, i) {
+    var last = out[out.length - 1];
+    if (it.pull && !g.folder && last && !last.two) last.two = it; else out.push({ at: i, it: it, two: null });
+  });
+  return out;
+}
+function unitOf(g, it) { return units(g).find(function (u) { return u.it === it || u.two === it; }); }
+function face(it, cls) {
+  var nm = el("span", { "class": "nm " + cls });
+  if (it.icon) nm.appendChild(el("img", { "class": "ic", src: it.icon, alt: "", width: "28", height: "28", draggable: "false" }));
+  nm.appendChild(el("b", null, it.name));
+  return nm;
+}
+function lampOf(it) { return it.url + "\n" + it.name; }
+function link(it, cls) {
+  var k = el("a", { "class": cls, href: it.url, draggable: "false" });
+  // サイトは別の画面で開く＝OVERTURE と曲をそのまま残すため。アプリは実機で確かめた開き方のまま
+  if (it.kind === "site") { k.target = "_blank"; k.rel = "noopener"; }
+  return k;
+}
+function padOf(u) {
+  var k = link(u.it, "key pad" + (u.two ? " has2" : "")), cap = el("span", { "class": "cap" });
+  cap.appendChild(face(u.it, "one"));
+  if (u.two) { cap.appendChild(face(u.two, "two")); k.one = u.it; k.two = u.two; k.setAttribute("aria-label", u.it.name + "。下へ引くと " + u.two.name); }
+  k.appendChild(cap);
+  k.lampIds = [lampOf(u.it)].concat(u.two ? [lampOf(u.two)] : []);
+  k.addEventListener("click", function () { lastOpen = k.lampIds[k === latched ? 1 : 0]; release(); setTimeout(function () { closePop(); unlatch(); }, 200); });
+  return k;
+}
+function knobOf(g) {
+  var k = el("button", { type: "button", "class": "key pad knob", "aria-expanded": "false" }), cap = el("span", { "class": "cap" }), d = el("span", { "class": "dialk" });
+  d.appendChild(el("i")); cap.appendChild(d); cap.appendChild(el("b", null, g.name)); k.appendChild(cap);
+  k.lampIds = g.items.map(lampOf);
+  k.addEventListener("click", function () { var was = k.classList.contains("open"); closePop(); if (!was) openPop(k, g); });
+  return k;
+}
+// フォルダの中身。つまみの上（入らなければ下）に開く
+function openPop(k, g) {
+  var root = $("groups"), p = el("div", { "class": "pop", role: "group", "aria-label": g.name });
+  units(g).forEach(function (u) { p.appendChild(padOf(u)); });
+  root.appendChild(p);
+  var r = root.getBoundingClientRect(), b = k.getBoundingClientRect(), w = Math.min(r.width, b.width * 3), x = Math.max(0, Math.min(r.width - w, b.right - r.left - w));
+  p.style.width = w + "px"; p.style.left = x + "px";
+  var off = root.scrollTop - r.top, edge = getComputedStyle(root).overflowY === "auto" ? r.top : 8;   // ボタンが多くて送れる時は、送った分を足し、枠の上の端で切れないようにする
+  p.style.top = (b.top - p.offsetHeight - 8 < edge ? b.bottom + off + 8 : b.top + off - p.offsetHeight - 8) + "px";
+  k.classList.add("open"); k.setAttribute("aria-expanded", "true"); lamps();
+}
+function closePop() {
+  var p = document.querySelector("#groups .pop"), k = document.querySelector("#groups .knob.open");
+  if (p) p.remove(); if (k) { k.classList.remove("open"); k.setAttribute("aria-expanded", "false"); }
+}
+function setEditing(on) { editing = on; buildLauncher(); if (on) window.scrollTo(0, 0); }
+
 function buildLauncher() {
   var root = $("groups"), n = 0;
   root.textContent = "";
+  root.classList.toggle("pads", !editing);
   document.body.classList.toggle("editing", editing);
   root.classList.toggle("icons", launch.groups.some(function (g) { return g.items.some(function (it) { return it.icon; }); }));
   $("editBtn").textContent = editing ? "完了" : "編集";
   $("editBtn").setAttribute("aria-pressed", editing);
-  launch.groups.forEach(function (g, gi) {
+  // ふだん：見出しなしで、ボタンだけを3列に並べる
+  if (!editing) launch.groups.forEach(function (g) {
+    n += g.items.length;
+    if (g.folder) root.appendChild(knobOf(g)); else units(g).forEach(function (u) { root.appendChild(padOf(u)); });
+  });
+  // 編集：今までの並べ方（分け方ごと）で、1つずつ出す
+  else launch.groups.forEach(function (g, gi) {
     var box = el("div", { "class": "group", style: "--stripe:" + COLORS[gi % COLORS.length] });
-    if (editing) { var tb = btn(g.name + "　直す", "tape", function () { groupDlg(gi); }); box.appendChild(tb); }
-    else box.appendChild(el("span", { "class": "tape" }, g.name));
+    box.appendChild(btn(g.name + (g.folder ? "（フォルダ）" : "") + "　直す", "tape", function () { groupDlg(gi); }));
     var keys = el("div", { "class": "keys" });
     g.items.forEach(function (it, ii) {
-      var k, b = badge(it);
+      var u = unitOf(g, it), k = btn("", "key", function () { itemDlg(gi, ii); }), b = u.two === it ? u.it.name + "を引く" : badge(it) || "直す・消す";
       n++;
-      if (editing) { k = btn("", "key", function () { itemDlg(gi, ii); }); b = "直す・消す"; }
-      else {
-        k = el("a", { "class": "key", href: it.url });
-        // サイトは別の画面で開く＝OVERTURE と曲をそのまま残すため。アプリは実機で確かめた開き方のまま
-        if (it.kind === "site") { k.target = "_blank"; k.rel = "noopener"; }
-      }
       var cap = el("span", { "class": "cap" });
       var nm = el("span", { "class": "nm" });
       if (it.icon) nm.appendChild(el("img", { "class": "ic", src: it.icon, alt: "", width: "20", height: "20", draggable: "false" }));
@@ -590,16 +895,13 @@ function buildLauncher() {
       cap.appendChild(nm);
       if (b) cap.appendChild(el("small", null, b));
       k.appendChild(cap);
-      if (!editing) {
-        k.lampId = it.url + "\n" + it.name;
-        k.addEventListener("click", function () { lastOpen = k.lampId; release(); });
-      }
       keys.appendChild(k);
     });
     box.appendChild(keys);
     root.appendChild(box);
   });
   $("noKeys").hidden = n > 0;
+  $("editHead").hidden = !(editing || !n); $("editBtn").hidden = !editing;
   $("editHint").hidden = !editing;
   $("ioRow").hidden = !(editing || !n);
   lamps();
@@ -608,7 +910,7 @@ function buildLauncher() {
 // アイコンが入ると、名前に使える幅が狭くなる。1つの言葉が途中で折れる時は字を13px・12pxと小さくし（12px でも入らなければ折る）、
 // 2語で2行になる名前は、絵のすぐ右に寄せる。行が増えて段が高くなると、下のボタンが画面から押し出されるため
 function fitNames() {
-  document.querySelectorAll("#groups .nm").forEach(function (n) {
+  document.querySelectorAll("#groups .keys .nm").forEach(function (n) {
     var i = n.querySelector(".ic"), b = n.querySelector("b"), sizes = ["", "s13", "s12"], k = 0;
     var set = function (c, w) { n.classList.remove("s13", "s12"); if (c) n.classList.add(c); b.style.cssText = w ? "width:min-content;flex:none" : ""; };
     set("", false);
@@ -631,11 +933,11 @@ window.addEventListener("resize", fitNames);
 var lastOpen = null, held = null, heldAt = 0, holdTimer = 0;
 function lamps() {
   var up = held && held.closest("#groups");   // ランチャー以外のボタンを押しても、ランプは消さない
-  document.querySelectorAll("#groups .key").forEach(function (k) { k.classList.toggle("on", !up && !!k.lampId && k.lampId === lastOpen); });
+  document.querySelectorAll("#groups .key").forEach(function (k) { k.classList.toggle("on", !up && !!lastOpen && (k.lampIds || []).indexOf(lastOpen) >= 0); });
 }
 function release() { clearTimeout(holdTimer); if (held) held.classList.remove("down"); held = null; lamps(); }
 document.addEventListener("pointerdown", function (e) {
-  var k = e.target.closest(".key, button, .act");
+  var k = e.target.closest(".key, button, .act, .well");
   if (!k || k.disabled || e.button) return;
   release(); held = k; heldAt = performance.now(); k.classList.add("down"); lamps();
 });
@@ -643,6 +945,63 @@ document.addEventListener("pointerdown", function (e) {
 window.addEventListener("pointerup", function () { if (held) { clearTimeout(holdTimer); holdTimer = setTimeout(release, Math.max(60, 130 - (performance.now() - heldAt))); } });
 window.addEventListener("pointercancel", function () { if (held) release(); });   // 画面を送り始めた時は、すぐ戻す
 document.addEventListener("visibilitychange", release);
+
+// 下へ引く・長く押す。引く＝2つ目のアプリに切り替わって止まり、それを押すと開く／長く押す＝編集に入る。
+// 引いて離した時に、そのまま開く形にはしない。iPhone は、指で押して開いた時だけアプリにつなぎ、プログラムが開いた時はサイトを出すため（2027-01-02 に Duo で確認）
+// どちらかになった時は、そのあとに届く click（1つ目を開く）を1回だけ捨てる（eat）
+var PULL_AT = 46, HOLD = 600, LATCH = 5000, drag = null, eat = false, latched = null, latchTimer = 0;
+// 行き先を2つ目に替えて、引いた所で止める。ほかを押すか、5秒たつと元に戻る
+function latch(k) {
+  unlatch(); latched = k; aim(k, k.two);
+  k.classList.add("pulling", "second", "armed", "latched"); k.style.setProperty("--d", "26px"); k.style.setProperty("--s", "1");
+  k.setAttribute("aria-label", k.two.name + "を開く");
+  latchTimer = setTimeout(unlatch, LATCH);
+}
+function unlatch() {
+  if (!latched) return;
+  var k = latched; latched = null; clearTimeout(latchTimer); aim(k, k.one);
+  k.classList.remove("pulling", "second", "armed", "latched"); k.style.removeProperty("--d"); k.style.removeProperty("--s");
+  k.setAttribute("aria-label", k.one.name + "。下へ引くと " + k.two.name);
+}
+function aim(k, it) { k.href = it.url; if (it.kind === "site") { k.target = "_blank"; k.rel = "noopener"; } else { k.removeAttribute("target"); k.removeAttribute("rel"); } }
+function endDrag() {
+  if (!drag) return;
+  clearTimeout(drag.timer);
+  drag.k.classList.remove("pulling", "second", "armed"); drag.k.style.removeProperty("--d"); drag.k.style.removeProperty("--s");
+  drag = null;
+}
+$("groups").addEventListener("pointerdown", function (e) {
+  var k = e.target.closest(".pad");
+  eat = false; endDrag();
+  if (k && k === latched) { clearTimeout(latchTimer); latchTimer = setTimeout(unlatch, LATCH); return; }   // 止まっているボタンは、押すだけ
+  unlatch();
+  if (!k || editing || e.button || !e.isPrimary) return;
+  drag = { k: k, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, pulled: false };
+  drag.timer = setTimeout(function () { eat = true; endDrag(); release(); setEditing(true); }, HOLD);
+});
+window.addEventListener("pointermove", function (e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  var dx = e.clientX - drag.x, dy = e.clientY - drag.y, c = drag.k.classList;
+  if (!drag.moved && Math.hypot(dx, dy) > 9) { drag.moved = true; clearTimeout(drag.timer); }
+  if (!drag.k.two || !(drag.pulled || dy > 7 && dy > Math.abs(dx))) return;
+  if (!drag.pulled) { drag.pulled = eat = true; c.add("pulling"); }
+  var d = Math.max(0, dy), far = 58 * (1 - Math.exp(-d / 58));   // ゴムのように、引くほど重くなる
+  drag.k.style.setProperty("--d", far.toFixed(1) + "px"); drag.k.style.setProperty("--s", (1 + far / 900).toFixed(3));
+  c.toggle("second", d > 14); c.toggle("armed", d >= PULL_AT);
+});
+window.addEventListener("pointerup", function (e) {
+  setTimeout(function () { eat = false; }, 400);   // click が届かなかった時のために、少し置いて印を消す
+  if (!drag || e.pointerId !== drag.id) return;
+  var k = drag.k, go = k.classList.contains("armed");
+  endDrag();
+  if (go) latch(k);
+});
+window.addEventListener("pointercancel", endDrag);
+document.addEventListener("visibilitychange", function () { endDrag(); closePop(); unlatch(); });
+$("groups").addEventListener("click", function (e) { if (eat) { eat = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+$("groups").addEventListener("dragstart", function (e) { e.preventDefault(); });
+$("groups").addEventListener("contextmenu", function (e) { if (!editing && e.target.closest(".pad")) e.preventDefault(); });
+document.addEventListener("pointerdown", function (e) { if (!e.target.closest(".pop, .knob")) closePop(); if (latched && !latched.contains(e.target)) unlatch(); });
 
 // アイコンを選ぶ欄。ホーム画面のスクリーンショットを選ぶ → アイコンの所を押す → 枠に合わせる
 function iconField(box, now) {
@@ -743,6 +1102,16 @@ function itemDlg(gi, ii) {
     }
     sync();
     var gsel = chooser(box, "分け方", launch.groups.map(function (x, i) { return [String(i), x.name]; }), gi != null ? String(gi) : launch.groups.length ? String(launch.groups.length - 1) : "+new", "新しい分け方");
+    // 置き方：ひとつ前のボタンに重ねて、下へ引いた時に開く形にできる（同じ分け方の中だけ）
+    var unit = it ? unitOf(g, it) : null, before = null, way = null;
+    if (it && !g.folder) {
+      var us = units(g), at = us.findIndex(function (u) { return u.it === it; });
+      before = unit.two === it ? unit : at > 0 && !us[at - 1].two && !us[at].two ? us[at - 1] : null;
+      if (before) {
+        way = el("select"); way.appendChild(el("option", { value: "" }, "ふつうのボタンとして出す")); way.appendChild(el("option", { value: "1" }, "「" + before.it.name + "」を下へ引くと開く"));
+        way.value = unit.two === it ? "1" : ""; field(box, "置き方", way);
+      }
+    }
     var pic = iconField(box, it && it.icon);
     box.appendChild(err);
     row(box, btn(it ? "直して保存" : "足す", "act main", function () {
@@ -758,16 +1127,27 @@ function itemDlg(gi, ii) {
           to = launch.groups.find(function (x) { return x.name === gsel.name(); });
           if (!to) { to = { name: gsel.name(), items: [] }; launch.groups.push(to); }
         } else to = launch.groups[+gsel.value()];
-        if (it && to === g) g.items[ii] = next;
-        else { if (it) g.items.splice(ii, 1); to.items.push(next); }
+        if (it && to === g) { if (way ? way.value : it.pull) next.pull = true; g.items[ii] = next; }
+        else {
+          // 分け方を移す時は、下へ引くと開く方も一緒に連れていく
+          var mate = it && unit.it === it && unit.two;
+          if (it) g.items.splice(ii, mate ? 2 : 1);
+          to.items.push(next); if (mate) to.items.push(mate);
+        }
       });
     }), btn("やめる", "act", closeDlg));
     if (it) {
-      var mv = function (d) { return function () { var a = g.items; a.splice(ii + d, 0, a.splice(ii, 1)[0]); saveLaunch(); itemDlg(gi, ii + d); }; };
+      // 並べ替えは、下へ引くと開く方と2つ一組で動かす
+      var list = units(g), ui = list.indexOf(list.find(function (u) { return u.it === it || u.two === it; }));
+      var mv = function (d) { return function () {
+        list.splice(ui + d, 0, list.splice(ui, 1)[0]);
+        g.items = list.reduce(function (a, u) { delete u.it.pull; return a.concat(u.two ? [u.it, u.two] : [u.it]); }, []);
+        saveLaunch(); itemDlg(gi, g.items.indexOf(it));
+      }; };
       var up = btn("前へ動かす", "act", mv(-1)), dn = btn("後ろへ動かす", "act", mv(1));
-      up.disabled = ii === 0; dn.disabled = ii === g.items.length - 1;
+      up.disabled = ui === 0; dn.disabled = ui === list.length - 1;
       row(box, up, dn);
-      row(box, btn("このボタンを消す", "act danger", function () { change("「" + it.name + "」を消しました。", function () { g.items.splice(ii, 1); }); }));
+      row(box, btn("このボタンを消す", "act danger", function () { change("「" + it.name + "」を消しました。", function () { if (unit.it === it && unit.two) delete unit.two.pull; g.items.splice(ii, 1); }); }));
     }
   });
 }
@@ -788,6 +1168,9 @@ function groupDlg(gi) {
     var up = btn("上へ動かす", "act", mv(-1)), dn = btn("下へ動かす", "act", mv(1));
     up.disabled = gi === 0; dn.disabled = gi === launch.groups.length - 1;
     row(box, up, dn);
+    row(box, btn(g.folder ? "フォルダをやめて、ボタンで並べる" : "フォルダにまとめる", "act", function () {
+      change(g.folder ? "「" + g.name + "」をボタンに戻しました。" : "「" + g.name + "」をフォルダにしました。", function () { if (g.folder) delete g.folder; else g.folder = true; });
+    }));
     row(box, btn("中のボタン" + g.items.length + "個ごと消す", "act danger", function () { change("「" + g.name + "」を消しました。", function () { launch.groups.splice(gi, 1); }); }));
   });
 }
@@ -824,7 +1207,7 @@ function ioDlg() {
   });
 }
 $("addBtn").addEventListener("click", function () { itemDlg(null, null); });
-$("editBtn").addEventListener("click", function () { editing = !editing; buildLauncher(); });
+$("editBtn").addEventListener("click", function () { setEditing(!editing); });
 $("ioBtn").addEventListener("click", ioDlg);
 $("dlgClose").addEventListener("click", closeDlg);
 $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) closeDlg(); });
@@ -849,6 +1232,7 @@ var db = null, songs = [], albums = [], lists = [], mem = new Map();   // mem＝
 var ctx = { type: "all" }, curId = null, loading = 0;                  // ctx＝いま鳴らしている並び（全曲・アルバム・プレイリスト）
 var view = { tab: "album", open: null };                               // view＝いま見ている棚（鳴らす並びとは別）
 var urls = new Map(), LAST = "overture-last";
+var openWide = window.matchMedia("(min-width: 800px)");                // 開いた時＝左に再生・右に棚。棚はいつも出ている
 // 曲を鳴らす部品。auPlain＝そのまま鳴らす（今までどおり・Web Audio を通さない）。イコライザーがオンの間だけ、別の部品（auEq）を作ってそちらで鳴らす。
 // au＝いま鳴らしている方。一度 Web Audio につないだ部品は外せないので、オフに戻す時は auEq ごと捨てて auPlain に戻る
 var auPlain = new Audio(), au = auPlain;
@@ -1584,6 +1968,7 @@ function render() {
   ["play", "next", "prev", "barPlay", "barNext", "back10", "fwd10"].forEach(function (id) { $(id).disabled = none; });
   showNow();
   renderShelf();
+  buildSide();
 }
 // 表示窓と下の帯に、いまの曲を出す
 function showNow() {
@@ -1593,7 +1978,10 @@ function showNow() {
   $("nowFrom").textContent = !s ? "" : ctx.type === "album" ? "アルバム" : ctx.type === "list" ? "プレイリスト：" + ctxName(ctx) : "全曲";
   $("nowAt").textContent = s && at >= 0 ? (at + 1) + " / " + t.length + "曲目" : "";
   $("nowInfo").hidden = !s; $("sub").hidden = !!s;
-  $("sub").textContent = none ? "「曲を入れる」から、フォルダか曲を選びます" : "下の棚から選びます";
+  var w = openWide.matches;
+  $("sub").textContent = w ? (none ? "右の「曲を入れる」から入れます" : "右の棚から選びます") : none ? "ここを押して、棚から曲を入れます" : "ここを押して、棚から選びます";
+  $("go").textContent = w ? "いまの並び ›" : "棚 ›"; $("go").hidden = w && !s;
+  $("well").setAttribute("aria-label", w ? "いま鳴らしている並びを、右の棚に出す" : "曲の棚を開く");
   ["artist", "album"].forEach(function (k) {
     var v = s ? o[k] : "";
     $(k).textContent = v || (s && o.ready ? "情報なし" : ""); $(k).classList.toggle("none", !v);
@@ -1612,10 +2000,12 @@ function rackBtn(name, c) {
   if (on) b.setAttribute("aria-current", "true");
   var li = el("li"); li.appendChild(b); return li;
 }
+var spots = {};   // 開いた時の、一覧を送った位置（曲が替わって一覧を作り直しても、見ていた所から動かさない）
 function renderShelf() {
   document.querySelectorAll("#tabs button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.tab === view.tab); });
   var ol = $("list"), head = $("shelfTop"), o = view.open;
   if (o && (o.type === "list" ? !listBy(o.id) : o.id && !albumBy(o.id))) o = view.open = null;
+  var was = ol.dataset.at; if (was) spots[was] = ol.scrollTop;
   ol.textContent = ""; head.textContent = "";
   $("empty").textContent = "";
   var c = view.tab === "all" ? { type: "all" } : o;
@@ -1631,7 +2021,7 @@ function renderShelf() {
       if (o.id) head.appendChild(btn("直す", "act", function () { shelfDlg(o); }));
     }
     t.forEach(function (s, i) {
-      var li = rowBtn(titleOf(s), "", s.id === curId ? "cur" : "", function () { select(s.id, c, true); });
+      var li = rowBtn(titleOf(s), "", s.id === curId ? "cur" : "", function () { select(s.id, c, true); shelf(false); });
       li.firstChild.insertBefore(el("span", null, String(i + 1)), li.firstChild.firstChild);
       li.firstChild.addEventListener("pointerdown", function () { getUrl(s.id); });   // 押した瞬間から用意を始める
       var more = btn("…", "more", function () { songDlg(s, c); }); more.setAttribute("aria-label", titleOf(s) + "の操作"); li.appendChild(more);
@@ -1645,6 +2035,8 @@ function renderShelf() {
     lists.forEach(function (l) { ol.appendChild(rackBtn(l.name, { type: "list", id: l.id })); });
     if (!lists.length) $("empty").textContent = "プレイリストは、アルバムをまたいで好きな曲を並べる棚です。";
   }
+  var at = view.tab + (o ? ":" + o.id : "");
+  ol.dataset.at = at; ol.scrollTop = at === was || !o ? spots[at] || 0 : 0;   // 棚を新しく開いた時は、頭から
 }
 document.querySelectorAll("#tabs button").forEach(function (b) { b.addEventListener("click", function () { view = { tab: b.dataset.tab, open: null }; render(); }); });
 
@@ -1662,6 +2054,7 @@ function dialMarks(d) {
 })();
 function setPlaying(on) {
   document.body.classList.toggle("playing", on);   // 鳴っている間、再生ボタンが沈んだまま光る
+  sideLamps(on);
   $("play").textContent = on ? "一時停止" : "再生";
   $("barPlay").textContent = on ? "停止" : "再生";
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = on ? "playing" : "paused";
@@ -1704,12 +2097,211 @@ $("newBtn").addEventListener("click", function () {
 document.addEventListener("visibilitychange", function () { if (document.hidden) clearTimeout(clockTimer); else tick(); });
 
 // 閉じた時：帯を押すとデッキがせり上がる
-function sheet(on) { document.body.classList.toggle("sheet", on); }
-$("openBtn").addEventListener("click", function () { sheet(true); });
+// ===== 開いた時の左側 =====
+// 1) 点を押すと、下の窓がその日に替わる。窓を押すと、その日の予定が開く（点は小さいので、日付を見てから開けるように2段にする）
+function pickDay(d) {
+  var today = new Date(), same = d.toDateString() === today.toDateString(), go = $("calGo");
+  dots.forEach(function (x) { x.e.classList.toggle("chosen", !same && x.n === d.getDate()); });
+  go.href = "https://calendar.google.com/calendar/r/day/" + d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
+  go.textContent = (same ? "今日" : (d.getMonth() + 1) + "月" + d.getDate() + "日(" + "日月火水木金土"[d.getDay()] + ")") + "の予定を開く ›";
+}
+$("cal").addEventListener("click", function (e) {
+  if (!dots.length) return;
+  var a = dots[0].e.getBoundingClientRect(), z = dots[41].e.getBoundingClientRect(), cell = (z.left - a.left) / 6;
+  var c = Math.round((e.clientX - a.left - a.width / 2) / cell), r = Math.round((e.clientY - a.top - a.height / 2) / cell), t = c >= 0 && c < 7 && r >= 0 && r < 6 ? dots[r * 7 + c] : null, n = new Date();
+  if (t && t.n) pickDay(new Date(n.getFullYear(), n.getMonth(), t.n));
+});
+document.addEventListener("visibilitychange", function () { if (!document.hidden) pickDay(new Date()); });
+
+// 2) 音のパッドと 3) スイッチの中身。端末の中だけに覚える（{ pads: [4つ] か null, sw: [4つ] }）。pads が null の間は、アルバムとプレイリストを先頭から4つ出す
+var SIDEKEY = "overture-side", side = { pads: null, sw: [null, null, null, null] }, sideSig = "";
+function sideLoad() {
+  var o = null; try { o = JSON.parse(localStorage.getItem(SIDEKEY)); } catch (e) {}
+  if (!o || typeof o !== "object") return;
+  var four = function (a, ok) { return [0, 1, 2, 3].map(function (i) { return a[i] && ok(a[i]) ? a[i] : null; }); };
+  if (Array.isArray(o.pads)) side.pads = four(o.pads, function (c) { return (c.type === "album" || c.type === "list") && typeof c.id === "string"; });
+  if (Array.isArray(o.sw)) side.sw = four(o.sw, function (w) { return typeof w.name === "string" && w.name && typeof w.run === "string" && w.run; });
+}
+function sideSave() { try { localStorage.setItem(SIDEKEY, JSON.stringify(side)); } catch (e) {} keepStorage(); buildSide(); }
+function padList() {
+  var all = albums.map(function (a) { return { type: "album", id: a.id }; }).concat(lists.map(function (l) { return { type: "list", id: l.id }; }));
+  return (side.pads || [0, 1, 2, 3].map(function (i) { return all[i] || null; })).map(function (c) { return c && (c.type === "album" ? albumBy(c.id) : listBy(c.id)) ? c : null; });
+}
+function sameCtx(a, b) { return !!a && !!b && a.type === b.type && a.id === b.id; }
+// 長押し＝その場所の中身を替える。そのあとに届く click は1回だけ捨てる
+function press(k, go, edit) {
+  var t = 0, x = 0, y = 0, eaten = false, off = function () { clearTimeout(t); k.classList.remove("up"); };
+  k.addEventListener("pointerdown", function (e) { eaten = false; x = e.clientX; y = e.clientY; if (k.classList.contains("sw")) k.classList.add("up"); clearTimeout(t); t = setTimeout(function () { eaten = true; off(); release(); edit(); }, 600); });
+  k.addEventListener("pointermove", function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 9) off(); });
+  k.addEventListener("pointercancel", off);
+  k.addEventListener("pointerup", function () { clearTimeout(t); setTimeout(function () { k.classList.remove("up"); }, 420); });
+  k.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  k.addEventListener("click", function (e) { clearTimeout(t); if (eaten) { eaten = false; e.preventDefault(); return; } go(e); });
+}
+// ショートカットの呼び方。終わったら戻る形では、終わった時・やめた時・失敗した時に開く場所として、いまの OVERTURE を渡す
+// ホーム画面のアイコンから開いている時は webapp://（Safari の側の OVERTURE は、曲も登録も別なので）
+function homeUrl() { return (navigator.standalone ? "webapp://" + location.host : location.origin) + location.pathname; }
+function runUrl(w) {
+  var n = "name=" + encodeURIComponent(w.run), h = encodeURIComponent(homeUrl());
+  return w.back === false ? "shortcuts://run-shortcut?" + n : "shortcuts://x-callback-url/run-shortcut?" + n + "&x-success=" + h + "&x-cancel=" + h + "&x-error=" + h;
+}
+// 戻った時に、ショートカットの結果がアドレスの後ろに付くことがある。使わないので、画面のアドレスからは消す（ページを読みに行く時に、置き場へは届いている）
+if (/[?&](result|errorMessage)=/.test(location.search)) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+function buildSide() {
+  var pads = padList(), names = pads.map(function (c) { return c ? ctxName(c) : ""; }), sig = JSON.stringify([pads, names, side.sw]);
+  if (sig !== sideSig) {
+    sideSig = sig; $("sound").textContent = ""; $("flick").textContent = "";
+    pads.forEach(function (c, i) {
+      var k = el("button", { type: "button", "class": "key snd" + (c ? "" : " none"), "aria-label": c ? names[i] + "を鳴らす" : "音のパッドを足す" }), cap = el("span", { "class": "cap" });
+      cap.appendChild(el("b", null, c ? names[i] : "＋ 曲")); k.appendChild(cap); k.ctx = c;
+      press(k, function () { if (c) playPad(c); else padDlg(i); }, function () { padDlg(i); });
+      $("sound").appendChild(k);
+    });
+    side.sw.forEach(function (w, i) {
+      var k = el("a", { "class": "sw" + (w ? "" : " none"), draggable: "false", href: w ? runUrl(w) : "#", "aria-label": w ? w.name + "を動かす" : "ショートカットを足す" });
+      k.appendChild(el("span", { "class": "slot" })); k.appendChild(el("b", null, w ? w.name : "＋ 手順"));
+      press(k, function (e) { if (!w) { e.preventDefault(); swDlg(i); } }, function () { swDlg(i); });
+      $("flick").appendChild(k);
+    });
+  }
+  sideLamps(!!curId && !au.paused);
+}
+function sideLamps(on) { document.querySelectorAll("#sound .snd").forEach(function (k) { k.classList.toggle("on", on && sameCtx(k.ctx, ctx)); }); }
+// 同じ物が鳴っていれば止める（もう一度で続きから）。違う物なら、その1曲目から鳴らす
+function playPad(c) {
+  if (curId && sameCtx(c, ctx)) { toggle(); return; }
+  var t = tracks(c);
+  if (t.length) select(t[0].id, c, true); else toast("「" + ctxName(c) + "」には、まだ曲が入っていません。");
+}
+function padDlg(i) {
+  openDlg("音のパッド " + (i + 1), function (box) {
+    if (!albums.length && !lists.length) {
+      box.appendChild(el("p", { "class": "hint" }, "まだアルバムもプレイリストもありません。曲を入れると、ここに並びます。"));
+      row(box, btn("曲を入れる", "act main", function () { importDlg(null); })); return;
+    }
+    var now = padList(), c = now[i], sel = el("select");
+    sel.appendChild(el("option", { value: "" }, "空けておく"));
+    albums.forEach(function (a) { sel.appendChild(el("option", { value: "album:" + a.id }, a.name)); });
+    lists.forEach(function (l) { sel.appendChild(el("option", { value: "list:" + l.id }, l.name + "（プレイリスト）")); });
+    sel.value = c ? c.type + ":" + c.id : ""; field(box, "押すと鳴らす物", sel);
+    row(box, btn("決定", "act main", function () {
+      var v = sel.value, k = v.indexOf(":"); now[i] = v ? { type: v.slice(0, k), id: v.slice(k + 1) } : null;
+      side.pads = now; closeDlg(); sideSave();
+    }), btn("やめる", "act", closeDlg));
+  });
+}
+function swDlg(i) {
+  openDlg("ショートカットのスイッチ " + (i + 1), function (box) {
+    var w = side.sw[i], name = textInput(w ? w.name : "", { placeholder: "例：タイマー", maxlength: "12" }), run = textInput(w ? w.run : "", { placeholder: "例：10分タイマー", maxlength: "200" }), err = el("p", { "class": "err", role: "alert" });
+    field(box, "スイッチに出る名前", name);
+    field(box, "ショートカットの名前", run, "「ショートカット」アプリに出ている名前を、そのまま書きます。1文字でも違うと動きません。");
+    var back = el("select");
+    back.appendChild(el("option", { value: "1" }, "OVERTURE に戻る")); back.appendChild(el("option", { value: "" }, "戻らない"));
+    back.value = w && w.back === false ? "" : "1"; field(box, "終わったら", back, "ほかのアプリを開くショートカットは「戻らない」にします。結果に文字を出すショートカットも、見られたくない内容なら「戻らない」にします（戻る時に、その文字がページの置き場の GitHub へ届くため）。");
+    box.appendChild(err);
+    row(box, btn("決定", "act main", function () {
+      var n = name.value.trim(), q = run.value.trim();
+      if (!q) { err.textContent = "ショートカットの名前を書いてください。"; run.focus(); return; }
+      side.sw[i] = { name: n || q.slice(0, 12), run: q, back: back.value === "1" }; closeDlg(); sideSave();
+    }), w && btn("このスイッチを空ける", "act danger", function () { side.sw[i] = null; closeDlg(); sideSave(); }), btn("やめる", "act", closeDlg));
+  });
+}
+sideLoad();
+
+// 画面の切り替え：0＝ランチャー・1＝音楽プレーヤー。指のスライドは iPhone に任せ、ここでは今どちらかを覚えてランプをつける
+var pages = $("pages"), pageNo = 0, pageW = 0;
+var calm = window.matchMedia("(prefers-reduced-motion: reduce)"), dots = [], calDay = "", moveEnd = 0, grip = null, TRAVEL = 116;
+function markPage() { Array.prototype.forEach.call($("pager").querySelectorAll("button"), function (b, i) { b.setAttribute("aria-current", i === pageNo); }); }
+function goPage(n, now) {
+  pages.scrollTo({ left: n * pages.clientWidth, behavior: now || calm.matches ? "instant" : "smooth" });
+}
+// 点のカレンダー：日曜始まり・6段で固定（月が替わってもボタンの位置が動かない）
+function buildCal(d) {
+  var y = d.getFullYear(), m = d.getMonth(), key = y + "-" + m + "-" + d.getDate(), box = $("cal");
+  if (key === calDay) return;
+  calDay = key; box.textContent = ""; dots = [];
+  var first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  for (var i = 0; i < 42; i++) {
+    var n = i - first + 1, dot = el("i", n < 1 || n > days ? {} : { "class": n === d.getDate() ? "in now" : "in" });
+    box.appendChild(dot); dots.push({ e: dot, x: i % 7 / 6, y: Math.floor(i / 7) / 5, n: n < 1 || n > days ? 0 : n });
+  }
+  box.setAttribute("aria-label", (m + 1) + "月のカレンダー。今日は" + d.getDate() + "日");
+  pickDay(d);
+}
+buildCal(new Date());
+setInterval(function () { buildCal(new Date()); }, 20000);
+document.addEventListener("visibilitychange", function () { buildCal(new Date()); });
+// 画面を移る時の動き。p＝0（ランチャー）〜1（音楽）。指の位置から毎回決めるので、途中で止めても戻しても合う
+function drawMove(p) {
+  p = Math.max(0, Math.min(1, p));
+  var still = calm.matches, lit = still ? 1 : Math.max(0, Math.min(1, (p - .45) / .55)), on = still ? 0 : Math.min(1, Math.sin(Math.PI * p) * 2.5), front = 1.5 - p * 2.2;
+  $("faderKnob").style.transform = "translateX(" + (p * TRAVEL).toFixed(1) + "px)";
+  document.body.style.setProperty("--turn", still ? "0deg" : (p * 270).toFixed(1) + "deg");
+  pages.style.setProperty("--lit", lit.toFixed(3));
+  dots.forEach(function (d) {
+    var g = on ? Math.exp(-Math.pow((d.x + d.y * .3 - front) * 3.2, 2)) * on : 0;
+    d.e.style.transform = g > .01 ? "scale(" + (1 + 1.2 * g).toFixed(2) + ")" : "";
+  });
+  // 選局の針：左の端から、いまの位置まで走る（曲がない時は、少し振れて戻る）
+  var pos = $("pos"), at = +pos.max ? pos.value / pos.max * (pos.clientWidth - 44) : 0;
+  var run = at > 24 ? -(1 - lit) * at : Math.sin(Math.PI * lit) * 70;
+  pos.style.transform = Math.abs(run) > .5 ? "translateX(" + run.toFixed(1) + "px)" : "";
+}
+function moving() {
+  document.body.classList.add("moving"); clearTimeout(moveEnd);
+  moveEnd = setTimeout(function () { if (grip) return; document.body.classList.remove("moving"); pages.style.scrollSnapType = ""; }, 160);
+}
+// フェーダーをつまんで動かす。押しただけの時は、押した側の画面へ移る
+$("fader").addEventListener("pointerdown", function (e) {
+  if (e.button || !e.isPrimary) return;
+  grip = { id: e.pointerId, x: e.clientX, from: pages.scrollLeft, far: 0 };
+  try { this.setPointerCapture(e.pointerId); } catch (x) {}
+  pages.style.scrollSnapType = "none"; moving();
+});
+$("fader").addEventListener("pointermove", function (e) {
+  if (!grip || e.pointerId !== grip.id) return;
+  var dx = e.clientX - grip.x; grip.far = Math.max(grip.far, Math.abs(dx));
+  if (grip.far > 4) pages.scrollLeft = Math.max(0, Math.min(pageW, grip.from + dx / TRAVEL * pageW));
+});
+function letGo(e) {
+  if (!grip || e.pointerId !== grip.id) return;
+  var r = this.getBoundingClientRect(), tap = grip.far <= 4 && e.type === "pointerup";
+  grip = null; goPage(tap ? (e.clientX > r.left + r.width / 2 ? 1 : 0) : Math.round(pages.scrollLeft / pageW)); moving();
+}
+$("fader").addEventListener("pointerup", letGo);
+$("fader").addEventListener("pointercancel", letGo);
+// 開け閉めで幅が変わった時は、見ていた画面のまま合わせ直す
+function fitPage() { pageW = pages.clientWidth; goPage(pageNo, true); drawMove(pageNo); }
+pages.addEventListener("scroll", function () {
+  if (pages.clientWidth !== pageW) return fitPage();
+  var n = Math.round(pages.scrollLeft / pageW), p = pages.scrollLeft / pageW;
+  moving(); drawMove(p);
+  if (p > .04 && p < .96) { closePop(); unlatch(); }
+  if (n !== pageNo) { pageNo = n; markPage(); closePop(); unlatch(); }
+}, { passive: true });
+Array.prototype.forEach.call($("pager").querySelectorAll("button"), function (b, i) { b.addEventListener("click", function () { goPage(i); }); });
+pageW = pages.clientWidth; markPage(); drawMove(0);
+function sheet(on) { goPage(on ? 1 : 0); }
+// 曲の棚：曲名の窓を押すと開き、曲を選ぶか「閉じる」で窓に戻る
+function shelf(on) { document.body.classList.toggle("shelf-on", on); if (on) $("shelf").scrollTop = 0; }
+// 開いた時は棚がいつも出ているので、窓を押すと、右の棚をいま鳴らしている並びに合わせ、その曲の所まで送る
+function showPlaying() {
+  if (!curId) return;
+  view = { tab: ctx.type, open: ctx.type === "all" ? null : { type: ctx.type, id: ctx.id } }; render();
+  var ol = $("list"), li = ol.querySelector(".cur"); if (!li) return;
+  var a = ol.getBoundingClientRect(), b = li.getBoundingClientRect();
+  ol.scrollTop += b.top - a.top - (a.height - b.height) / 2;
+}
+function wellGo() { if (openWide.matches) showPlaying(); else shelf(true); }
+openWide.addEventListener("change", function () { render(); });
+$("well").addEventListener("click", wellGo);
+$("well").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wellGo(); } });
+$("shelfClose").addEventListener("click", function () { shelf(false); });
+$("openBtn").addEventListener("click", function () { shelf(false); sheet(true); });
 $("closeBtn").addEventListener("click", function () { sheet(false); });
 $("scrim").addEventListener("click", function () { sheet(false); });
-document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("dlg").open) sheet(false); });
-window.addEventListener("resize", function () { if (window.innerWidth >= 800) sheet(false); });
+document.addEventListener("keydown", function (e) { if (e.key !== "Escape" || $("dlg").open) return; if (document.body.classList.contains("shelf-on")) shelf(false); else sheet(false); closePop(); });
+window.addEventListener("resize", fitPage);
 
 async function loadMusic() {
   try {
